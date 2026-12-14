@@ -59,7 +59,7 @@ jobs:
         run: |
           python3 ../../../lmdpdg/lmdpdg.py --help | head -40
           echo "=== generating ==="
-          PYTHONPATH=../../../lmdpdg python3 ../../../lmdpdg/lmdpdg.py aa590-panel.dtb
+          PYTHONPATH=../../../lmdpdg python3 ../../../lmdpdg/lmdpdg.py --dumb-dcs aa590-panel.dtb
 
       - name: Show generated files
         working-directory: device-port/panel/aa590
