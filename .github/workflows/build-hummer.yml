@@ -44,6 +44,41 @@ jobs:
           cp device-port/devices/hummer/dt-schema.known kernel/devices/hummer/dt-schema.known
           cp device-port/arch/arm64/boot/dts/qcom/sm8750-oneplus-hummer.dts \
              kernel/arch/arm64/boot/dts/qcom/sm8750-oneplus-hummer.dts
+          # AA590 drm_panel driver and its binding, generated from the
+          # LineageOS vendor DTSI and cleaned up for mainline style.
+          cp device-port/panel/aa590/driver/panel-oneplus-hummer-aa590.c \
+             kernel/drivers/gpu/drm/panel/panel-oneplus-hummer-aa590.c
+          cp device-port/panel/aa590/driver/oneplus,hummer-boe-aa590.yaml \
+             kernel/Documentation/devicetree/bindings/display/panel/oneplus,hummer-boe-aa590.yaml
+          python3 - <<'PY'
+          from pathlib import Path
+
+          kconfig = Path('kernel/drivers/gpu/drm/panel/Kconfig')
+          text = kconfig.read_text()
+          if 'DRM_PANEL_ONEPLUS_HUMMER_AA590' not in text:
+              frag = '\n'.join([
+                  'config DRM_PANEL_ONEPLUS_HUMMER_AA590',
+                  '\ttristate "OnePlus Ace 5 Pro BOE AA590 panel"',
+                  '\tdepends on OF',
+                  '\tdepends on DRM_MIPI_DSI',
+                  '\tdepends on BACKLIGHT_CLASS_DEVICE',
+                  '\tselect DRM_DISPLAY_DSC_HELPER',
+                  '\tselect DRM_DISPLAY_HELPER',
+                  '\thelp',
+                  '\t  Say Y or M here to enable the BOE AA590 1264x2780 AMOLED',
+                  '\t  panel of the OnePlus Ace 5 Pro, driven in command mode',
+                  '\t  with DSC 1.2 and DCS brightness control.',
+                  '',
+              ])
+              text = text.replace('\nendmenu\n', '\n' + frag + '\nendmenu\n')
+              kconfig.write_text(text)
+
+          makefile = Path('kernel/drivers/gpu/drm/panel/Makefile')
+          line = 'obj-$(CONFIG_DRM_PANEL_ONEPLUS_HUMMER_AA590) += panel-oneplus-hummer-aa590.o\n'
+          text = makefile.read_text()
+          if 'panel-oneplus-hummer-aa590.o' not in text:
+              makefile.write_text(text.rstrip('\n') + '\n' + line)
+          PY
           # Register the DTB so `make dtbs` builds it (CONFIG_BUILTIN_DTB_NAME
           # incbins it). Keep one entry per line and avoid duplicates.
           grep -q 'sm8750-oneplus-hummer.dtb' kernel/arch/arm64/boot/dts/qcom/Makefile \
@@ -60,6 +95,11 @@ jobs:
           grep 'sm8750-oneplus-hummer' kernel/arch/arm64/boot/dts/qcom/Makefile
           echo "=== binding entry ==="
           grep 'oneplus,hummer' kernel/Documentation/devicetree/bindings/arm/qcom.yaml
+          echo "=== panel driver entries ==="
+          grep -n 'DRM_PANEL_ONEPLUS_HUMMER_AA590' kernel/drivers/gpu/drm/panel/Kconfig
+          grep -n 'panel-oneplus-hummer-aa590.o' kernel/drivers/gpu/drm/panel/Makefile
+          grep -n 'oneplus,hummer-boe-aa590' \
+            kernel/Documentation/devicetree/bindings/display/panel/oneplus,hummer-boe-aa590.yaml
 
       - name: Configure
         working-directory: kernel

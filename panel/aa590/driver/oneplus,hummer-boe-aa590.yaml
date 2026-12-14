@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: GPL-2.0-only OR BSD-2-Clause
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/display/panel/oneplus,hummer-boe-aa590.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: BOE AA590 AMOLED panel of the OnePlus Ace 5 Pro
+
+maintainers:
+  - Dry Earth <276507388+Dry-Earth@users.noreply.github.com>
+
+description: |
+  The 6.78" 1264x2780 AMOLED panel of the OnePlus Ace 5 Pro (hummer / PKR110),
+  named AA590-P-3-A0020 in the vendor sources. It is connected over four DSI
+  lanes in command mode, with DSC 1.2 at 10 bits per component. Brightness is
+  controlled with DCS commands.
+
+allOf:
+  - $ref: panel-common.yaml#
+
+properties:
+  compatible:
+    const: oneplus,hummer-boe-aa590
+
+  reg:
+    maxItems: 1
+    description: DSI virtual channel
+
+  reset-gpios:
+    maxItems: 1
+
+  port: true
+
+required:
+  - compatible
+  - reg
+  - reset-gpios
+  - port
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/gpio/gpio.h>
+
+    dsi {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        panel@0 {
+            compatible = "oneplus,hummer-boe-aa590";
+            reg = <0>;
+
+            reset-gpios = <&tlmm 98 GPIO_ACTIVE_LOW>;
+
+            port {
+                endpoint {
+                    remote-endpoint = <&mdss_dsi0_out>;
+                };
+            };
+        };
+    };
+...
