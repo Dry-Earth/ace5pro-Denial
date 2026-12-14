@@ -38,6 +38,8 @@ jobs:
           head -20 aa590-panel.dts
           echo "=== input size ==="
           wc -l aa590-panel.dts
+          echo "=== first 70 lines (for debugging dtc syntax) ==="
+          nl -ba aa590-panel.dts | sed -n '1,70p'
 
       - name: Compile DTS to DTB
         working-directory: device-port/panel/aa590
