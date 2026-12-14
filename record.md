@@ -161,11 +161,17 @@ Related repos from the LineageOS device API:
     both successful; artifact `aa590-panel-driver-draft`. The dumb-DCS
     variant was chosen because it keeps vendor registers as raw bytes
     instead of misreading them as `MIPI_DCS_READ_*` commands.
-    CI build validation: **PASS** in run `49226581905` — `make Image dtbs`,
-    `devices/check` (dt-schema clean beyond the known findings), and the
-    handoff test all passed; the built Image carries the new DTB.
-    Not wired yet: vddio/vci and DSI rails (stock: vddio 1.8 V, vci 3.0 V);
-    no hardware flashing or panel bring-up has been authorized.
+    Power is wired from the captured stock tree: panel vddio = L4B 1.8 V,
+    vci = L13B 3.0 V, enable = PM8550VE-F GPIO 7; DSI vdda = L3G 1.2 V,
+    DSI PHY = L3I 0.88 V. The driver now enables vddio, enable, vci in the
+    stock order and reverses it on power-off. The panel driver is built in
+    (`CONFIG_DRM_PANEL_ONEPLUS_HUMMER_AA590=y`), so CI actually compiles it.
+    CI build validation: **PASS** in run `49238670170` — `CC
+    panel-oneplus-hummer-aa590.o`, `make Image dtbs`, `devices/check`
+    (dt-schema clean beyond the known findings), and the handoff test all
+    passed; the built Image carries the new DTB.
+    Remaining: on-device panel bring-up and brightness/ESD checks. No
+    flashing has been authorized.
   - fingerprint, haptics, charging (VOOC) and battery fuel gauge: TODO.
 
 Note: dt-schema findings from the shared SM8750 dtsi are recorded verbatim in
