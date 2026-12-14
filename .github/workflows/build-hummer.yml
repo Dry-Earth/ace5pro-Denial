@@ -59,16 +59,26 @@ jobs:
           echo "=== config diff vs defconfig ==="
           diff -u arch/arm64/configs/defconfig ../build-hummer/.config | head -80 || true
 
-      - name: Build Image, modules and dtbs
+      - name: Build Image and dtbs
         working-directory: kernel
         run: |
-          make ARCH=arm64 LLVM=1 O=../build-hummer -j"$(nproc)" Image modules dtbs
+          make ARCH=arm64 LLVM=1 O=../build-hummer -j"$(nproc)" Image dtbs
 
       - name: devices/check
         working-directory: kernel
         run: |
           BASE="$(git rev-parse HEAD)"
           ARCH=arm64 LLVM=1 devices/check hummer ../build-hummer "$BASE"
+
+      - name: handoff test (built-in tree vs captured stock tree)
+        working-directory: kernel
+        run: |
+          # KERNEL-START/END from /proc/iomem captured on the device:
+          #   a8010000-a9e2ffff Kernel code, aa260000-aa77ffff Kernel data
+          devices/handoff/test \
+            ../build-hummer/arch/arm64/boot/dts/qcom/sm8750-oneplus-hummer.dtb \
+            ../device-port/fixtures/hummer-stock.dtb \
+            0xa8010000 0xaa77ffff
 
       - name: Upload artifacts
         if: always()
