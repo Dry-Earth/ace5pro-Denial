@@ -26,6 +26,16 @@ properties:
     maxItems: 1
     description: DSI virtual channel
 
+  vddio-supply:
+    description: 1.8 V I/O supply
+
+  vci-supply:
+    description: 3.0 V analog supply
+
+  enable-gpios:
+    maxItems: 1
+    description: Panel enable, raised between vddio and vci in the stock sequence
+
   reset-gpios:
     maxItems: 1
 
@@ -34,6 +44,9 @@ properties:
 required:
   - compatible
   - reg
+  - vddio-supply
+  - vci-supply
+  - enable-gpios
   - reset-gpios
   - port
 
@@ -51,6 +64,10 @@ examples:
             compatible = "oneplus,hummer-boe-aa590";
             reg = <0>;
 
+            vddio-supply = <&vreg_l4b_1p8>;
+            vci-supply = <&vreg_l13b_3p0>;
+
+            enable-gpios = <&pm8550ve_f_gpios 7 GPIO_ACTIVE_HIGH>;
             reset-gpios = <&tlmm 98 GPIO_ACTIVE_LOW>;
 
             port {

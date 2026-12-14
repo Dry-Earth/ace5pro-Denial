@@ -14,6 +14,7 @@
 #include <linux/device-id/of.h>
 #include <linux/gpio/consumer.h>
 #include <linux/module.h>
+#include <linux/regulator/consumer.h>
 
 #include <drm/display/drm_dsc.h>
 #include <drm/display/drm_dsc_helper.h>
@@ -26,7 +27,10 @@ struct panel_aa590_p_3_a0020_dsc {
 	struct drm_panel panel;
 	struct mipi_dsi_device *dsi;
 	struct drm_dsc_config dsc;
+	struct regulator *vddio;
+	struct regulator *vci;
 	struct gpio_desc *reset_gpio;
+	struct gpio_desc *enable_gpio;
 };
 
 static inline
@@ -43,6 +47,43 @@ static void panel_aa590_p_3_a0020_dsc_reset(struct panel_aa590_p_3_a0020_dsc *ct
 	usleep_range(5000, 6000);
 	gpiod_set_value_cansleep(ctx->reset_gpio, 0);
 	msleep(25);
+}
+
+/*
+ * Stock power-on order: vddio, 1 ms, gpio1, 3 ms, vci, 10 ms.
+ * Power-off order is reversed: vci, 1 ms, gpio1, 3 ms, vddio, 1 ms.
+ */
+static int panel_aa590_p_3_a0020_dsc_power_on(struct panel_aa590_p_3_a0020_dsc *ctx)
+{
+	int ret;
+
+	ret = regulator_enable(ctx->vddio);
+	if (ret)
+		return ret;
+	usleep_range(1000, 2000);
+
+	gpiod_set_value_cansleep(ctx->enable_gpio, 1);
+	msleep(3);
+
+	ret = regulator_enable(ctx->vci);
+	if (ret) {
+		gpiod_set_value_cansleep(ctx->enable_gpio, 0);
+		regulator_disable(ctx->vddio);
+		return ret;
+	}
+	msleep(10);
+
+	return 0;
+}
+
+static void panel_aa590_p_3_a0020_dsc_power_off(struct panel_aa590_p_3_a0020_dsc *ctx)
+{
+	regulator_disable(ctx->vci);
+	msleep(1);
+	gpiod_set_value_cansleep(ctx->enable_gpio, 0);
+	msleep(3);
+	regulator_disable(ctx->vddio);
+	msleep(1);
 }
 
 static int panel_aa590_p_3_a0020_dsc_on(struct panel_aa590_p_3_a0020_dsc *ctx)
@@ -1131,12 +1172,19 @@ static int panel_aa590_p_3_a0020_dsc_prepare(struct drm_panel *panel)
 	struct drm_dsc_picture_parameter_set pps;
 	int ret;
 
+	ret = panel_aa590_p_3_a0020_dsc_power_on(ctx);
+	if (ret) {
+		dev_err(dev, "Failed to power on panel: %d\n", ret);
+		return ret;
+	}
+
 	panel_aa590_p_3_a0020_dsc_reset(ctx);
 
 	ret = panel_aa590_p_3_a0020_dsc_on(ctx);
 	if (ret < 0) {
 		dev_err(dev, "Failed to initialize panel: %d\n", ret);
 		gpiod_set_value_cansleep(ctx->reset_gpio, 1);
+		panel_aa590_p_3_a0020_dsc_power_off(ctx);
 		return ret;
 	}
 
@@ -1145,12 +1193,14 @@ static int panel_aa590_p_3_a0020_dsc_prepare(struct drm_panel *panel)
 	ret = mipi_dsi_picture_parameter_set(ctx->dsi, &pps);
 	if (ret < 0) {
 		dev_err(panel->dev, "failed to transmit PPS: %d\n", ret);
+		panel_aa590_p_3_a0020_dsc_power_off(ctx);
 		return ret;
 	}
 
 	ret = mipi_dsi_compression_mode(ctx->dsi, true);
 	if (ret < 0) {
 		dev_err(dev, "failed to enable compression mode: %d\n", ret);
+		panel_aa590_p_3_a0020_dsc_power_off(ctx);
 		return ret;
 	}
 
@@ -1170,6 +1220,7 @@ static int panel_aa590_p_3_a0020_dsc_unprepare(struct drm_panel *panel)
 		dev_err(dev, "Failed to un-initialize panel: %d\n", ret);
 
 	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
+	panel_aa590_p_3_a0020_dsc_power_off(ctx);
 
 	return 0;
 }
@@ -1272,6 +1323,21 @@ static int panel_aa590_p_3_a0020_dsc_probe(struct mipi_dsi_device *dsi)
 	if (IS_ERR(ctx->reset_gpio))
 		return dev_err_probe(dev, PTR_ERR(ctx->reset_gpio),
 				     "Failed to get reset-gpios\n");
+
+	ctx->enable_gpio = devm_gpiod_get(dev, "enable", GPIOD_OUT_LOW);
+	if (IS_ERR(ctx->enable_gpio))
+		return dev_err_probe(dev, PTR_ERR(ctx->enable_gpio),
+				     "Failed to get enable-gpios\n");
+
+	ctx->vddio = devm_regulator_get(dev, "vddio");
+	if (IS_ERR(ctx->vddio))
+		return dev_err_probe(dev, PTR_ERR(ctx->vddio),
+				     "Failed to get vddio supply\n");
+
+	ctx->vci = devm_regulator_get(dev, "vci");
+	if (IS_ERR(ctx->vci))
+		return dev_err_probe(dev, PTR_ERR(ctx->vci),
+				     "Failed to get vci supply\n");
 
 	ctx->dsi = dsi;
 	mipi_dsi_set_drvdata(dsi, ctx);

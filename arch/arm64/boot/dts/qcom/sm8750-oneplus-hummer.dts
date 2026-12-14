@@ -24,6 +24,7 @@
 #include <dt-bindings/input/linux-event-codes.h>
 #include <dt-bindings/interrupt-controller/irq.h>
 #include <dt-bindings/regulator/qcom,rpmh-regulator.h>
+#include <dt-bindings/spmi/spmi.h>
 #include "sm8750.dtsi"
 #include "pm8550.dtsi"
 #include "pmih0108.dtsi"
@@ -92,9 +93,9 @@
  * Display: BOE AA590-P-3-A0020 on DSI0. Generated with
  * linux-mdss-dsi-panel-driver-generator (--dumb-dcs) from the LineageOS
  * vendor DTSI. 1264x2780, 4 lanes, command mode, DSC 1.2, 10 bpc,
- * DCS brightness 0..4094. Supply rails are not wired yet: the generated
- * driver needs only reset, and the stock rails must be identified on
- * hardware before claiming them here.
+ * DCS brightness 0..4094. Rails come from the stock PMIC values:
+ * vddio = L4B 1.8 V, vci = L13B 3.0 V, DSI vdda = L3G 1.2 V,
+ * DSI PHY = L3I 0.88 V. The enable GPIO is PM8550VE-F GPIO 7.
  */
 &mdss {
 	status = "okay";
@@ -117,12 +118,17 @@
 };
 
 &mdss_dsi0 {
+	vdda-supply = <&vreg_l3g_1p2>;
 	status = "okay";
 
 	panel@0 {
 		compatible = "oneplus,hummer-boe-aa590";
 		reg = <0>;
 
+		vddio-supply = <&vreg_l4b_1p8>;
+		vci-supply = <&vreg_l13b_3p0>;
+
+		enable-gpios = <&pm8550ve_f_gpios 7 GPIO_ACTIVE_HIGH>;
 		reset-gpios = <&tlmm 98 GPIO_ACTIVE_LOW>;
 
 		pinctrl-names = "default", "sleep";
@@ -138,6 +144,7 @@
 };
 
 &mdss_dsi0_phy {
+	vdds-supply = <&vreg_l3i_0p88>;
 	status = "okay";
 };
 
@@ -214,16 +221,43 @@
 	};
 };
 
+&spmi_bus {
+	pm8550ve_f: pmic@5 {
+		compatible = "qcom,pm8550ve", "qcom,spmi-pmic";
+		reg = <0x5 SPMI_USID>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		pm8550ve_f_gpios: gpio@8800 {
+			compatible = "qcom,pm8550ve-gpio", "qcom,spmi-gpio";
+			reg = <0x8800>;
+			gpio-controller;
+			gpio-ranges = <&pm8550ve_f_gpios 0 0 6>;
+			#gpio-cells = <2>;
+			interrupt-controller;
+			#interrupt-cells = <2>;
+		};
+	};
+};
+
 &apps_rsc {
 	regulators-0 {
 		compatible = "qcom,pm8550-rpmh-regulators";
 		qcom,pmic-id = "b";
 
-		/* Touch I/O and display I/O rail (stock L4B). */
+		/* Touch I/O, display I/O and panel vddio (stock L4B). */
 		vreg_l4b_1p8: ldo4 {
 			regulator-name = "vreg_l4b_1p8";
 			regulator-min-microvolt = <1800000>;
 			regulator-max-microvolt = <1800000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+
+		/* Panel analogue rail (stock L13B, vci 3.0 V). */
+		vreg_l13b_3p0: ldo13 {
+			regulator-name = "vreg_l13b_3p0";
+			regulator-min-microvolt = <3000000>;
+			regulator-max-microvolt = <3000000>;
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
 		};
 
@@ -235,12 +269,38 @@
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
 		};
 	};
+
+	regulators-3 {
+		compatible = "qcom,pm8550ve-rpmh-regulators";
+		qcom,pmic-id = "g";
+
+		/* DSI controller vdda (stock pm_v8g_l3, 1.2 V). */
+		vreg_l3g_1p2: ldo3 {
+			regulator-name = "vreg_l3g_1p2";
+			regulator-min-microvolt = <1200000>;
+			regulator-max-microvolt = <1256000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+	};
+
+	regulators-4 {
+		compatible = "qcom,pm8550ve-rpmh-regulators";
+		qcom,pmic-id = "i";
+
+		/* DSI PHY 0.88 V rail (stock pm_v8i_l3). */
+		vreg_l3i_0p88: ldo3 {
+			regulator-name = "vreg_l3i_0p88";
+			regulator-min-microvolt = <880000>;
+			regulator-max-microvolt = <912000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+	};
 };
 
 /*
  * TODO (step 1 import, from reference devicetree):
- *   - display: identify and wire the stock AA590 vddio/vci and DSI rails;
- *     the drm_panel driver and DSI nodes are already present above.
+ *   - display: verify the AA590 vddio/vci and DSI rails on hardware; they
+ *     are wired from the stock PMIC values and the same-SoC erhai mapping.
  *   - fingerprint, haptics, charging (VOOC) and battery fuel gauge
  *   - cameras, audio codec, modem/sensors as the feature matrix requires
  *
