@@ -41,6 +41,7 @@ jobs:
           mkdir -p kernel/devices/hummer
           cp device-port/devices/hummer/device kernel/devices/hummer/device
           cp device-port/devices/hummer/kernel.config kernel/devices/hummer/kernel.config
+          cp device-port/devices/hummer/dt-schema.known kernel/devices/hummer/dt-schema.known
           cp device-port/arch/arm64/boot/dts/qcom/sm8750-oneplus-hummer.dts \
              kernel/arch/arm64/boot/dts/qcom/sm8750-oneplus-hummer.dts
           # Register the DTB so `make dtbs` builds it (CONFIG_BUILTIN_DTB_NAME
@@ -76,12 +77,6 @@ jobs:
         working-directory: kernel
         run: |
           BASE="$(git rev-parse HEAD)"
-          # Let the tool record exact dt-validate finding strings from the
-          # shared SM8750 dtsi (hand-written ones never match byte-for-byte).
-          rm -f devices/hummer/dt-schema.known
-          ARCH=arm64 LLVM=1 devices/check --record-dt-schema hummer ../build-hummer || true
-          echo "=== recorded dt-schema.known ==="
-          cat devices/hummer/dt-schema.known
           ARCH=arm64 LLVM=1 devices/check hummer ../build-hummer "$BASE"
 
       - name: handoff test (built-in tree vs captured stock tree)
