@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * OnePlus Ace 5 Pro (hummer / PKR110)
+ *
+ * DRAFT - generated from the bootloader tree captured on a LineageOS 24.0
+ * device (kernel 6.6.144-4k).  Only the board identity and the handoff
+ * description are grounded in captured data.  Rails, GPIOs, panel tuning
+ * and the touch controller must be ported node by node from the reference
+ * tree (LineageOS android_kernel_oneplus_sm8750, devicetrees repo) and
+ * checked on hardware before this boots.
+ *
+ * Captured board identity:
+ *   machine model : "Qualcomm Technologies, Inc. Sun MTP,hummer"
+ *   root compatible: "qcom,sun-mtp", "qcom,sun", "qcom,sunp-mtp", "qcom,sunp"
+ *   prjname       : 24811
+ *   dtb_idx=2, dtbo_idx=0
+ *   panel         : qcom,mdss_dsi_panel_AA590_P_3_A0020_dsc_cmd (165 Hz DSC)
+ *   touch         : synaptics-s3910
+ *   kernel range  : a8010000-a9e2ffff (code), aa260000-aa77ffff (data)
+ */
+
+/dts-v1/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/linux-event-codes.h>
+#include <dt-bindings/regulator/qcom,rpmh-regulator.h>
+#include "sm8750.dtsi"
+#include "pm8550.dtsi"
+#include "pmih0108.dtsi"
+#include "pmk8550.dtsi"
+
+/ {
+	model = "OnePlus Ace 5 Pro";
+	compatible = "oneplus,hummer", "qcom,sm8750";
+	chassis-type = "handset";
+
+	aliases {
+		serial1 = &uart14;
+	};
+
+	chosen {
+		/*
+		 * The bootloader passes one of the sun MTP trees.  Hand it off
+		 * to this built-in tree, keeping the initramfs it loaded.
+		 * prjname=24811 is the word this board writes at boot time;
+		 * the sun/sunp compatible strings alone are shared with other
+		 * boards, so the boot argument is what tells hummer apart.
+		 */
+		fdt-handoff {
+			stock-compatible = "qcom,sun-mtp", "qcom,sun",
+					   "qcom,sunp-mtp", "qcom,sunp";
+			stock-bootargs = "oplusboot.prjname=24811";
+			keep-initrd;
+		};
+	};
+};
+
+/*
+ * TODO (step 1 import, from reference devicetree):
+ *   - display: AA590 DSC cmd panel + backlight rails, DSI and DSC nodes
+ *   - touch: synaptics-s3910 on its I2C bus, with reset/IRQ GPIOs
+ *   - fingerprint, haptics, charging (VOOC) and battery fuel gauge
+ *   - cameras, audio codec, modem/sensors as the feature matrix requires
+ *
+ * Rules from add-device SKILL: describe hardware in the device tree with
+ * upstream bindings only.  Do not import vendor stacks, board checks in
+ * drivers, or out-of-tree modules.
+ */
