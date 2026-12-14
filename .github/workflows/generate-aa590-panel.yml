@@ -21,8 +21,8 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-pip device-tree-compiler libfdt-dev
-          pip install --break-system-packages libfdt
+          sudo apt-get install -y python3 python3-libfdt device-tree-compiler libfdt-dev
+          python3 -c 'import libfdt; print("pylibfdt", libfdt.__version__)'
 
       - name: Clone panel driver generator
         run: |
