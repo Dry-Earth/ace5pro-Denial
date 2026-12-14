@@ -47,10 +47,18 @@ jobs:
           # incbins it). Keep one entry per line and avoid duplicates.
           grep -q 'sm8750-oneplus-hummer.dtb' kernel/arch/arm64/boot/dts/qcom/Makefile \
             || cat device-port/build/Makefile.dtb.append >> kernel/arch/arm64/boot/dts/qcom/Makefile
+          # Register oneplus,hummer in the arm/qcom.yaml SM8750 compatible enum
+          # so dt-schema / devices/check accept the new board.
+          if ! grep -q 'oneplus,hummer' kernel/Documentation/devicetree/bindings/arm/qcom.yaml; then
+            sed -i '/^              - oneplus,erhai$/i\              - oneplus,hummer' \
+              kernel/Documentation/devicetree/bindings/arm/qcom.yaml
+          fi
           echo "=== installed device entry ==="
           cat kernel/devices/hummer/device
           echo "=== dtb makefile entry ==="
           grep 'sm8750-oneplus-hummer' kernel/arch/arm64/boot/dts/qcom/Makefile
+          echo "=== binding entry ==="
+          grep 'oneplus,hummer' kernel/Documentation/devicetree/bindings/arm/qcom.yaml
 
       - name: Configure
         working-directory: kernel
