@@ -144,19 +144,28 @@ Related repos from the LineageOS device API:
     Perpetua, enabled with `CONFIG_TOUCHSCREEN_SYNAPTICS_TCM_SPI=m`.
     Parameters from stock `oplus/tp/hummer-oplus-tp-24811.dtsi`: SPI4 on
     `&qupv3_1`, IRQ TLMM 162 (falling edge), reset TLMM 161 (active low),
-    avdd=L16B 2.8 V, vdd=L4B 1.8 V. `panel` link left off until a drm_panel
-    exists. Awaiting CI validation.
-  - **display (AA590 DSC): BLOCKED on a driver, not a DTS node.** The stock
-    node is a vendor `qcom,mdss_dsi_panel_AA590_P_3_A0020_dsc_cmd` with
-    `oplus,*` properties, bound to the vendor MDSS stack; it cannot be
-    imported (add-device SKILL forbids vendor stacks). Perpetua has no
-    AA590 driver, but has analogous mainline panel drivers generated with
-    `linux-mdss-dsi-panel-driver-generator` from vendor DTSI: see
-    `panel-oneplus-aston-aa551.c` (AA551, also 1264x2780 AMOLED DSC 1.2
-    cmd mode, OnePlus 12R). Porting the panel is a separate driver project:
-    generate the driver from the 244 KB
-    `dsi-panel-AA590-P-3-A0020-dsc-cmd.dtsi`, add its binding/Kconfig/Makefile,
-    add DSI/backlight nodes, then bring up by init sequence on hardware.
+    avdd=L16B 2.8 V, vdd=L4B 1.8 V. `panel` link left off: the generated
+    AA590 driver has no gesture-sleep integration yet. CI validation passed
+    in run `49226581905`.
+  - **display (AA590 DSC): DRIVER PORTED (static), hardware untested.** The
+    vendor `qcom,mdss_dsi_panel_AA590_P_3_A0020_dsc_cmd` node cannot be
+    imported, so a mainline `drm_panel` driver was generated from the
+    LineageOS DTSI with `linux-mdss-dsi-panel-driver-generator --dumb-dcs`
+    and installed as `panel-oneplus-hummer-aa590.c`, compatible
+    `oneplus,hummer-boe-aa590`. The generated tree covers 1264x2780@120,
+    4 lanes, command mode, DSC 1.2 (slice 632x20, 10 bpc, 8 bpp),
+    DCS backlight 0..4094 and the full vendor on/off sequences.
+    `panel/aa590/make_input.py` recursively expands the vendor `#include`s
+    and carries over only the DCS backlight properties from the overlays.
+    Generator runs: `49225593007` (default) and `49225819342` (`--dumb-dcs`),
+    both successful; artifact `aa590-panel-driver-draft`. The dumb-DCS
+    variant was chosen because it keeps vendor registers as raw bytes
+    instead of misreading them as `MIPI_DCS_READ_*` commands.
+    CI build validation: **PASS** in run `49226581905` — `make Image dtbs`,
+    `devices/check` (dt-schema clean beyond the known findings), and the
+    handoff test all passed; the built Image carries the new DTB.
+    Not wired yet: vddio/vci and DSI rails (stock: vddio 1.8 V, vci 3.0 V);
+    no hardware flashing or panel bring-up has been authorized.
   - fingerprint, haptics, charging (VOOC) and battery fuel gauge: TODO.
 
 Note: dt-schema findings from the shared SM8750 dtsi are recorded verbatim in
