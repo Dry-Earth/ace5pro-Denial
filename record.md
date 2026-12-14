@@ -144,9 +144,10 @@ Related repos from the LineageOS device API:
     Perpetua, enabled with `CONFIG_TOUCHSCREEN_SYNAPTICS_TCM_SPI=m`.
     Parameters from stock `oplus/tp/hummer-oplus-tp-24811.dtsi`: SPI4 on
     `&qupv3_1`, IRQ TLMM 162 (falling edge), reset TLMM 161 (active low),
-    avdd=L16B 2.8 V, vdd=L4B 1.8 V. `panel` link left off: the generated
-    AA590 driver has no gesture-sleep integration yet. CI validation passed
-    in run `49226581905`.
+    avdd=L16B 2.8 V, vdd=L4B 1.8 V. `panel = <&aa590_panel>` links it to
+    the AA590 drm_panel for gesture-sleep entry/exit. CI validation passed
+    in run `49226581905`; the panel link is revalidated with the display
+    rail build below.
   - **display (AA590 DSC): DRIVER PORTED (static), hardware untested.** The
     vendor `qcom,mdss_dsi_panel_AA590_P_3_A0020_dsc_cmd` node cannot be
     imported, so a mainline `drm_panel` driver was generated from the

@@ -121,7 +121,7 @@
 	vdda-supply = <&vreg_l3g_1p2>;
 	status = "okay";
 
-	panel@0 {
+	aa590_panel: panel@0 {
 		compatible = "oneplus,hummer-boe-aa590";
 		reg = <0>;
 
@@ -161,8 +161,7 @@
  *   reset    : TLMM GPIO 161, active low
  *   supplies : avdd = L16B (2.8 V), vdd = L4B (1.8 V)
  * The driver and binding (syna,s3910.yaml) are already in Perpetua.
- * panel is intentionally not linked yet: the AA590 panel driver is not
- * ported, and gesture-sleep follows only once a drm_panel exists.
+ * panel follows the AA590 drm_panel above for gesture-sleep entry/exit.
  */
 &qupv3_1 {
 	status = "okay";
@@ -209,6 +208,8 @@
 		interrupt-parent = <&tlmm>;
 		interrupts = <162 IRQ_TYPE_EDGE_FALLING>;
 		reset-gpios = <&tlmm 161 GPIO_ACTIVE_LOW>;
+
+		panel = <&aa590_panel>;
 
 		pinctrl-names = "default", "sleep";
 		pinctrl-0 = <&ts_int_active &ts_reset_active>;
