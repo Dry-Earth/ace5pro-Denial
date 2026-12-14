@@ -1,0 +1,1 @@
+dtb-$(CONFIG_ARCH_QCOM) += sm8750-oneplus-hummer.dtb

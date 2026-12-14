@@ -43,8 +43,14 @@ jobs:
           cp device-port/devices/hummer/kernel.config kernel/devices/hummer/kernel.config
           cp device-port/arch/arm64/boot/dts/qcom/sm8750-oneplus-hummer.dts \
              kernel/arch/arm64/boot/dts/qcom/sm8750-oneplus-hummer.dts
+          # Register the DTB so `make dtbs` builds it (CONFIG_BUILTIN_DTB_NAME
+          # incbins it). Keep one entry per line and avoid duplicates.
+          grep -q 'sm8750-oneplus-hummer.dtb' kernel/arch/arm64/boot/dts/qcom/Makefile \
+            || cat device-port/build/Makefile.dtb.append >> kernel/arch/arm64/boot/dts/qcom/Makefile
           echo "=== installed device entry ==="
           cat kernel/devices/hummer/device
+          echo "=== dtb makefile entry ==="
+          grep 'sm8750-oneplus-hummer' kernel/arch/arm64/boot/dts/qcom/Makefile
 
       - name: Configure
         working-directory: kernel
