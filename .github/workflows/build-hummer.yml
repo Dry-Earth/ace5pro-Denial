@@ -41,6 +41,7 @@ jobs:
           mkdir -p kernel/devices/hummer
           cp device-port/devices/hummer/device kernel/devices/hummer/device
           cp device-port/devices/hummer/kernel.config kernel/devices/hummer/kernel.config
+          cp device-port/devices/hummer/dt-schema.known kernel/devices/hummer/dt-schema.known
           cp device-port/arch/arm64/boot/dts/qcom/sm8750-oneplus-hummer.dts \
              kernel/arch/arm64/boot/dts/qcom/sm8750-oneplus-hummer.dts
           # Register the DTB so `make dtbs` builds it (CONFIG_BUILTIN_DTB_NAME

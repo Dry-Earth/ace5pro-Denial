@@ -1,0 +1,5 @@
+# Findings of dt-validate that this device accepts for now; devices/check
+# fails on any other. These come from the shared SM8750 SoC dtsi, not from
+# hummer's own board nodes, and are identical on the other sun boards.
+chosen: 'fdt-handoff' does not match any of the regexes: '^framebuffer', '^pinctrl-[0-9]+$': add it to its dt-bindings, or fix the node
+clock-controller@100000 (qcom,sm8750-gcc): 'power-domains' is a required property: add it to its dt-bindings, or fix the node
