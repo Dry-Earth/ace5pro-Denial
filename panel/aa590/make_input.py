@@ -97,13 +97,24 @@ for pattern in drop:
     panel_body = re.sub(pattern, '', panel_body)
 
 props_block = ''.join(f'\t\t\t{prop}\n' for prop in props)
+
+# DTS requires properties before child nodes. Insert the overlay properties
+# before the panel's first subnode (qcom,mdss-dsi-display-timings), not after
+# the whole panel body.
+panel_open = panel_body.index('{')
+subnode = re.search(r'^[ \t]*[A-Za-z0-9,._+@-]+[ \t]*\{', panel_body[panel_open + 1:], re.MULTILINE)
+if subnode:
+    insert_at = panel_open + 1 + subnode.start()
+    panel_body = panel_body[:insert_at] + props_block + panel_body[insert_at:]
+else:
+    panel_body += '\n' + props_block
+
 out = f'''/dts-v1/;
 
 / {{
 \tmdp {{
 \t\tcompatible = "qcom,mdss_mdp";
-{panel_body}
-{props_block}\t}};
+{panel_body}\t}};
 }};
 '''
 Path(sys.argv[2]).write_text(out)
