@@ -3,57 +3,89 @@
 
 lmdpdg (linux-mdss-dsi-panel-driver-generator) reads a compiled DTB and
 expects the panel node under an `mdp` node with compatible qcom,mdss_mdp.
-The vendor file uses overlays (&mdss_mdp, &soc, &dsi_panel_...). We flatten
-those into one / { mdp { panel {...}; }; }; and drop properties that only
-point at other nodes (supplies/GPIOs), which lmdpdg does not consume.
+The vendor file splits the panel across an initial &mdss_mdp block, several
+C-preprocessor includes, and later &dsi_panel_... overlays. This script:
+
+1. recursively expands #include "..." within the source tree,
+2. extracts the first (&mdss_mdp) panel node with its four timing modes,
+3. copies only the flat DCS backlight properties from the later overlays.
+
+The remaining overlay properties are Vendor MDSS/OPLUS-specific, reference
+undeclared phandles, or repeat timing nodes; they are not consumed by lmdpdg
+and would make the flattened tree invalid.
 """
+from __future__ import annotations
+
 import re
 import sys
 from pathlib import Path
 
-src = Path(sys.argv[1]).read_text()
+INCLUDE_RE = re.compile(r'^[ \t]*#include[ \t]+"([^"]+)"[ \t]*$', re.MULTILINE)
 
-# The panel definition itself is the body of the first &mdss_mdp { ... }; block.
-start = src.index('&mdss_mdp {')
-open_brace = src.index('{', start)
-# Find the matching close of &mdss_mdp by brace counting.
-depth = 0
-end = None
-for i in range(open_brace, len(src)):
-    if src[i] == '{':
-        depth += 1
-    elif src[i] == '}':
-        depth -= 1
-        if depth == 0:
-            end = i
-            break
-assert end, 'cannot find end of &mdss_mdp block'
-panel_body = src[open_brace + 1:end]  # includes the label + qcom,mdss_dsi_panel node
 
-# Collect the three &dsi_panel_... overlay bodies and merge their properties
-# into the panel node (lmdpdg wants one node with all properties).
-def overlay_bodies(text):
-    out = []
-    for m in re.finditer(r'&dsi_panel_AA590_P_3_A0020_dsc_cmd\s*\{', text):
-        b = m.end() - 1
-        d = 0
-        e = None
-        for i in range(b, len(text)):
+def expand_includes(text: str, base: Path, stack: tuple[Path, ...] = ()) -> str:
+    def replace(match: re.Match[str]) -> str:
+        path = (base / match.group(1)).resolve()
+        if path in stack:
+            raise RuntimeError(f"recursive #include: {path}")
+        return expand_includes(path.read_text(), path.parent, stack + (path,))
+
+    return INCLUDE_RE.sub(replace, text)
+
+
+def block_after_marker(text: str, marker: str) -> str:
+    start = text.index(marker)
+    open_brace = text.index('{', start)
+    depth = 0
+    for i in range(open_brace, len(text)):
+        if text[i] == '{':
+            depth += 1
+        elif text[i] == '}':
+            depth -= 1
+            if depth == 0:
+                return text[open_brace + 1:i]
+    raise RuntimeError(f"unbalanced braces after {marker!r}")
+
+
+def overlay_bodies(text: str, label: str) -> list[str]:
+    out: list[str] = []
+    for match in re.finditer(re.escape(label) + r'\s*\{', text):
+        open_brace = match.end() - 1
+        depth = 0
+        for i in range(open_brace, len(text)):
             if text[i] == '{':
-                d += 1
+                depth += 1
             elif text[i] == '}':
-                d -= 1
-                if d == 0:
-                    e = i
+                depth -= 1
+                if depth == 0:
+                    out.append(text[open_brace + 1:i])
                     break
-        if e:
-            out.append(text[b + 1:e])
     return out
 
-extra = '\n'.join(overlay_bodies(src))
 
-# Properties that reference other nodes/phandles: lmdpdg ignores them and
-# dtc would fail without those labels. Strip them (with their values).
+src_path = Path(sys.argv[1]).resolve()
+src = expand_includes(src_path.read_text(), src_path.parent)
+
+panel_body = block_after_marker(src, '&mdss_mdp {')
+overlays = '\n'.join(overlay_bodies(src, '&dsi_panel_AA590_P_3_A0020_dsc_cmd'))
+
+# lmdpdg needs DCS backlight mode and the maximum brightness level to emit
+# brightness helpers. These are defined only in the first overlay.
+backlight_props = [
+    'qcom,mdss-dsi-bl-pmic-control-type',
+    'qcom,mdss-dsi-bl-min-level',
+    'qcom,mdss-dsi-bl-max-level',
+]
+props: list[str] = []
+for name in backlight_props:
+    match = re.search(r'^[ \t]*' + re.escape(name) + r'[ \t]*=.*?;', overlays, re.MULTILINE)
+    if match:
+        props.append(match.group(0).strip())
+    else:
+        print(f"warning: overlay property not found: {name}", file=sys.stderr)
+
+# Defensive cleanup: the initial panel block has no phandles today, but keep
+# the input compilable if a later sync adds vendor power/GPIO references.
 drop = [
     r'qcom,panel-supply-entries\s*=\s*<[^>]*>\s*;',
     r'qcom,platform-te-gpio\s*=\s*<[^>]*>\s*;',
@@ -61,20 +93,18 @@ drop = [
     r'oplus,panel-gpio1\s*=\s*<[^>]*>\s*;',
     r'oplus,adfr-test-te-gpio\s*=\s*<[^>]*>\s*;',
 ]
-for pat in drop:
-    panel_body = re.sub(pat, '', panel_body)
-    extra = re.sub(pat, '', extra)
+for pattern in drop:
+    panel_body = re.sub(pattern, '', panel_body)
 
-# Copy the include files next to the output CWD so dtc resolves them.
+props_block = ''.join(f'\t\t\t{prop}\n' for prop in props)
 out = f'''/dts-v1/;
 
 / {{
 \tmdp {{
 \t\tcompatible = "qcom,mdss_mdp";
 {panel_body}
-{extra}
-\t}};
+{props_block}\t}};
 }};
 '''
 Path(sys.argv[2]).write_text(out)
-print(f'wrote {sys.argv[2]} ({len(out)} bytes)')
+print(f'wrote {sys.argv[2]} ({len(out)} bytes, {len(props)} backlight props)')

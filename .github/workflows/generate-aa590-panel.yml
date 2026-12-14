@@ -38,6 +38,13 @@ jobs:
           head -20 aa590-panel.dts
           echo "=== input size ==="
           wc -l aa590-panel.dts
+          echo "=== sanity checks ==="
+          if grep -n '^[[:space:]]*#include' aa590-panel.dts; then
+            echo "ERROR: generated DTS still contains #include" >&2
+            exit 1
+          fi
+          grep -n 'qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_dcs";' aa590-panel.dts
+          grep -n 'qcom,mdss-dsi-bl-max-level = <4094>;' aa590-panel.dts
           echo "=== first 70 lines (for debugging dtc syntax) ==="
           nl -ba aa590-panel.dts | sed -n '1,70p'
 
@@ -58,9 +65,9 @@ jobs:
         working-directory: device-port/panel/aa590
         run: |
           echo "=== generated tree ==="
-          find . -maxdepth 2 -type f -name '*.c' -o -name '*.dtsi' -o -name '*.h' | sort
+          find . -maxdepth 2 -type f \( -name '*.c' -o -name '*.dtsi' -o -name '*.h' \) | sort
           echo "=== main driver head ==="
-          for f in qcom,mdss_dsi_panel_AA590_P_3_A0020_dsc_cmd/*.c; do
+          for f in panel_*/*.c; do
             [ -f "$f" ] && head -40 "$f" && break
           done
 
@@ -68,5 +75,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: aa590-panel-driver-draft
-          path: device-port/panel/aa590/qcom,mdss_dsi_panel_AA590_P_3_A0020_dsc_cmd/
+          path: device-port/panel/aa590/panel_*/
           if-no-files-found: error
