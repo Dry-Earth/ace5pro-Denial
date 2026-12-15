@@ -195,10 +195,12 @@ the workspace; commit hashes below pin what was actually inspected (2026-12-15).
 | out-of-tree modules | `https://github.com/LineageOS/android_kernel_oneplus_sm8750-modules` / `95464088e045bdbe2c81d2f8e27dcfc8698a0df1` (2026-11-22) | `hummer-kernel-modules/` | fingerprint, charging, display/panel, other GKI vendor `.ko` sources |
 | target kernel | `https://github.com/denialwm/linux-perpetua` | `perpetua/v7.3` / `f5ece4d2cb837a652958237e3c547c28bac0ee2f` (2026-12-14; CI clones branch head) | `perpetua-kernel/` | mainline device port target |
 | panel generator | `https://github.com/zhaodongh/linux-msm-dsi-panel-driver-generator` (tool `lmdpdg`) | local | `tools/lmdpdg/` | generates `drm_panel` driver from vendor panel DTSI |
+| hummer device | `https://github.com/LineageOS/android_device_oneplus_hummer` | `lineage-24.0` / `f51764c810b88b88ff886861cae0caeb89daa7ab` (2026-12-09) | `device-hummer/` | proprietary firmware list, `extract-files.py`, board config |
 
-Other repos listed by the LineageOS device API but not cloned:
-`android_device_oneplus_hummer`, `android_device_oneplus_sm8750-common`,
-`android_hardware_oplus` (used for vendor blobs/HALs, not kernel porting).
+Other device-API repos (`https://github.com/LineageOS/...`) are reachable but
+not cloned: `android_device_oneplus_sm8750-common` (branches `lineage-22.2`
+through `23.x`), `android_hardware_oplus` (up to `lineage-21`). They hold
+vendor HALs/blobs, not kernel sources; pull them only if HAL work is needed.
 
 Note on HTTPS: `git clone https://github.com/...` fails in this environment
 with `schannel: failed to receive handshake`. Use SSH
@@ -273,6 +275,49 @@ mainline panel drivers (`panel-novatek-nt37705.c`, `panel-raydium-rm692e5.c`,
 `panel-raydium-rm692h5.c`, etc.); this kernel's `drm_dsc_config` has no
 `slice_per_pkt` field at all. They are left unchanged pending on-device
 validation — changing them speculatively would only risk the passing build.
+
+### Firmware and vendor resources (extracted 2026-12-15)
+
+The mainline drivers that talk to hardware need firmware blobs that are **not**
+in any kernel source tree — they ship in the device's vendor/odm partitions.
+The authoritative list was extracted from `device-hummer`:
+
+- `proprietary-firmware.txt` — 29 partition images (`abl`, `aop`, `bluetooth`,
+  `dsp`, `modem`, `qupfw`, `tz`, `xbl`, ...), all A/B, from ColorOS
+  `PKR110_16.0.10.500(CN01)`. These are raw partitions, not `/firmware/*.mbn` files.
+- `proprietary-files.txt` — 1545 vendor files total; the firmware-relevant ones
+  (full list committed as `survey/vendor/firmware-manifest.txt`):
+  - fingerprint TA: `odm/firmware/uff_face.b00..b08 + .mdt`, `uff_jv.*`, `uff_spi.*` (30 files — the missing TEE/TA side of `oplus,fp_spi`)
+  - touch (s3910): `odm/firmware/tp/24811/FW_S3910_BOE*.img`, `LIMIT_*.img`, `sys_*_config.xml`, `*.tflite` (19 files)
+  - camera: `vendor/firmware/CAMERA_ICP{,_1}*.b00..b20/.mbn/.mdt/.elf`, `evass.*`, `vpu35_4v.mbn`
+  - audio: `odm/firmware/sipa.bin`, `odm/etc/oprec_audrec_params/*.bin`
+  - GPU: `vendor/firmware/gen80000_{aqe.fw,gmu.bin,sqe.fw,zap.mbn}`
+  - NFC: `sn220u.bin` (mapped to `vendor/firmware/sn220u.bin`)
+  - charging config: `odm/firmware/fastchg/24811/*`, `bms_heating_config.txt`, etc.
+
+All firmware blobs are proprietary binaries and are intentionally **not**
+committed; only the manifest (names + source paths) is. They must be pulled
+from a real device/vendor image (via `extract-files.py` or from a vendor dump)
+if a given function is to work under a mainline kernel.
+
+**Local full-partition backup**: `D:/一加/408字库备份/Rannki/` — ColorOS 408
+full stock dump, `md5.txt` present, ~18 GB, 100+ partitions including
+`super.img` (14,077,349,888 bytes), `modem_a` (367 MB), `dsp_a` (67 MB),
+`bluetooth_a` (12 MB), `vendor_boot`, `tz`, `xbl`, etc. This is the offline
+source for the partition-image firmware above. `super.img` is a raw Android
+dynamic-partition image: LP metadata at `0x3000` (geometry magic `gDla` at
+`0x1000`, v10.2), 18 logical partitions (`system_a`, `vendor_a`, `product_a`,
+`system_ext_a`, `vendor_dlkm_a`, `my_*`...). A parser was started
+(`tools/parse-super.js`: partition table at metadata+`0x108`, 18 entries × 52 B,
+extent table at +`0x3a8`, 30 entries × 24 B; `start_sector >> 32` × 512 gives
+physical byte offset) but was not completed — no `simg2img`/`lpunpack` and no
+C++ compiler available locally, WSL is blocked by policy, and no npm package
+exists. Filesystem type of the logical partitions was not confirmed (ext4
+magic checks were inconclusive; newer OnePlus may use EROFS). To finish
+extracting individual firmware binaries from `super.img`, obtain `lpunpack`/
+`erofs-utils` in an environment with a compiler, or run extraction on-device.
+This does not block anything today: the firmware *manifest* above already
+tells us which blobs each function needs.
 
 Note: dt-schema findings from the shared SM8750 dtsi are recorded verbatim in
 `devices/hummer/dt-schema.known` (generated by `devices/check --record-dt-schema`).
