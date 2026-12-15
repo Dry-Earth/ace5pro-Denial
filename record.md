@@ -239,11 +239,11 @@ timings when writing upstream-binding nodes.
 | block | stock DTB node | vendor source (kernel / modules / dts) | Perpetua v7.3 | port path |
 |---|---|---|---|---|
 | display DPU | `qcom,mdss_mdp@ae00000` (SDE) | `qcom/display/oplus/hummer-24811-display-sun-overlay.dtsi` | `dpu_12_0_sm8750` catalog in `drm/msm/disp/dpu1` | mainline DPU present; enable board nodes — HW test needed |
-| GPU | Adreno (SM8750) | `qcom/...` generic | `drm/msm` SM8750 GPU present | enable GPU node — HW test needed |
-| camera ISP | `qcom,q6isp`, `csid0..2 @ ad26/ad29/ad2c000`, `csid-lite0/1` | `qcom/camera/oplus/hummer-camera-overlay-*` | `qcom,sm8750-camss` in `media/platform/qcom/camss` (CSID + icc resources) | mainline CAMSS present; needs sensor/CSID endpoints — HW test needed |
-| audio codec | `wcd939x` reset pinctrl, LPASS NOCs | `qcom/audio/oplus/hummer-24811-audio-sun-overlay.dtsi` | `sound/soc/codecs/wcd939x.c`, `wcd939x-sdw.c`, `drivers/usb/typec/mux/wcd939x-usbss.c` | mainline codec present; needs sound-card + codec nodes — HW test needed |
+| GPU | Adreno (SM8750) | `qcom/...` generic | `drm/msm` SM8750 GPU present | `&gpu { status="okay" }` added (zap shader firmware not set, driver falls back) — HW test needed |
+| camera ISP | `qcom,q6isp`, `csid0..2 @ ad26/ad29/ad2c000`, `csid-lite0/1` | `qcom/camera/oplus/hummer-camera-overlay-*` | `qcom,sm8750-camss` in `media/platform/qcom/camss` (CSID + icc resources) | `&camss { status="okay" }` added; no sensor sub-nodes (stock `qcom,camera` nodes have no mainline compatible identified) — HW test needed |
+| audio codec | `wcd939x` reset pinctrl, LPASS NOCs; speaker amp is **SIA91XX** (`si,sia91xx` on I2C, stock `sipa.bin`) | `qcom/audio/oplus/hummer-24811-audio-sun-overlay.dtsi` | `sound/soc/codecs/wcd939x.c`, `wcd939x-sdw.c`, `wcd939x-usbss.c` present; **no `si,sia91xx` driver in Perpetua** (erhai uses `awinic,aw88261` instead) | blocked for speaker: the stock amp has no mainline driver; a sound card cannot be completed without it (or a new SIA91XX driver). WCD939x codec alone could serve headset/mic but needs a DAI-link topology — HW test needed |
 | fingerprint | `oplus,fp_spi` on `spi@a90000` (the `goodix-berlin@0` node is `status="disabled"`), reset gpio78, irq, L14B | DTS `oplus_fp_24811.dtsi`, `sun-fingerprint.dtsi`; driver in modules `oplus/secure/biometrics/fingerprints/bsp/uff/driver/` (`fp_driver.c` 1292 lines, `fp_platform.c`, `oplus_fp_common.c`, `fp_netlink.c`, `ree_spi/`) — `obj-m` module | no `oplus,fp_spi` driver; only `oneplus,aston-fingerprint` binding (different device) | new mainline driver needed; vendor driver is a GKI `.ko` depending on `mtk_disp_notify.h`, `oplus_fp_common.h`, TEE/binder-side TA — HW test needed |
-| haptics | `qcom,hv-haptics@f000` on `qcom,pmih010x@7`, reg `f000/f100/f200`, irq `fifo-empty`, many `qcom,*` props + `oplus,livetap_support` | kernel `drivers/input/misc/qcom-hv-haptics.c` + `-debugfs.c`, `include/linux/soc/qcom/qcom_hv_haptics.h`, `include/dt-bindings/input/qcom,hv-haptics.h`; match table `qcom,hv-haptics` / `qcom,pm8350b-haptics` / `qcom,pm5100-haptics` | `qcom-spmi-haptics.c` matches only `qcom,spmi-haptics` / `qcom,pm8550b-haptics` / `qcom,pmih0108-haptics`, 2 reg (cfg/ptn) | vendor HV driver exists in source but is a different driver (3-reg PMIHI010x block, vendor props); no mainline equivalent for this exact block — HW test needed |
+| haptics | `qcom,hv-haptics@f000` on `qcom,pmih010x@7`, reg `f000/f100/f200`, irq `fifo-empty`, many `qcom,*` props + `oplus,livetap_support` | kernel `drivers/input/misc/qcom-hv-haptics.c` + `-debugfs.c`; vendor driver defines `HAP530_HV = 0x5 /* PMIH010X */` and uses only cfg/ptn bases (reg[0]/reg[1]) | `qcom-spmi-haptics.c` has `hap530_hv` and matches `qcom,pmih0108-haptics`; mainline `pmih0108-kaanapali.dtsi` uses reg `<0xf000>, <0xf100>`, irq `<0x7 0xf0 0x1>` — same block | **ported as DTS node**: `&pmih0108 { haptics@f000 }` with mainline compatible, cfg/ptn regs, `qcom,vmax-microvolt`/`qcom,lra-period-us` (stock 0x4ec/0x16fa rounded to schema multiples 1250000/5900), `CONFIG_INPUT_QCOM_SPMI_HAPTICS=y`. The stock 3rd reg and vendor props are unused — HW test needed |
 | charging / fuel gauge | vendor PMIC charger/gauge nodes | DTS `oplus-chg-24811.dtsi`/`-pps.dtsi`; driver in modules `oplus/kernel/charger/v2/` (143 `.c`, 132 `.h`, 12 MB: `charger_ic/`, `gauge_ic/` incl. bq27541/bq27z561, `voocphy/`, `mms/`, `ufcs/`) — built as `.ko`, depends on `oplus_chg_ic` framework + `-DOPLUS_CHG_KO_BUILD` | no matching mainline charger/gauge for the vendor PMIC | new mainline driver work; vendor stack is a self-contained subsystem — HW test needed |
 
 **Why the vendor drivers are not drop-in for Perpetua**
@@ -256,9 +256,12 @@ timings when writing upstream-binding nodes.
    `oplus_fp_common.h` and needs a TEE/TA on the vendor side (the DTS node is
    only the REE endpoint); charging depends on the `oplus_chg_ic` HAL framework,
    UFCS and a dynamic-config subsystem — none exist in Perpetua.
-3. Different mainline driver families: e.g. haptics — OnePlus uses
-   `qcom-hv-haptics.c`, Perpetua uses `qcom-spmi-haptics.c` (2 reg vs 3 reg,
-   different compatibles). The two are not interchangeable.
+3. Different mainline driver families: e.g. audio — OnePlus uses `si,sia91xx`
+   speaker amps (no driver in Perpetua), while Perpetua boards use
+   `awinic,aw88261`; fingerprint (`oplus,fp_spi`) and charging (`oplus_chg_v2`)
+   have no mainline counterpart at all. Haptics was the exception: the stock
+   `qcom,hv-haptics` block is HAP530/PMIHI0108, which the mainline
+   `qcom-spmi-haptics.c` already drives, so it was ported as a DTS node only.
 
 Conclusion: none of these blocks can be switched on by adding a DTS node alone
 and calling it ported. The SoC-level controllers (DPU, GPU, CAMSS, WCD939x
