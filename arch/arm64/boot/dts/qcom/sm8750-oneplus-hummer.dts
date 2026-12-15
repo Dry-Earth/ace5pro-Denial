@@ -305,6 +305,12 @@
  *   - fingerprint, haptics, charging (VOOC) and battery fuel gauge
  *   - cameras, audio codec, modem/sensors as the feature matrix requires
  *
+ * See record.md "Feature-port assessment" for the stock-DTB nodes and the
+ * Perpetua v7.3 driver status behind each of these items. The SoC-level
+ * controllers (DPU, GPU, CAMSS, WCD939x codec) are already mainlined and need
+ * board nodes + on-device validation; the vendor-only blocks (oplus,fp_spi,
+ * PMIHI010x hv-haptics, VOOC charge/gauge) need new mainline drivers.
+ *
  * Rules from add-device SKILL: describe hardware in the device tree with
  * upstream bindings only.  Do not import vendor stacks, board checks in
  * drivers, or out-of-tree modules.
