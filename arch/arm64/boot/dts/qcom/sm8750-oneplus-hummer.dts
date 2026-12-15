@@ -101,6 +101,20 @@
 	status = "okay";
 };
 
+/* Adreno GPU on SM8750. The zap shader firmware (gen80000_zap.mbn) lives in
+ * the vendor firmware partition; gpu_zap_shader has no firmware-name here so
+ * the driver falls back to a software path until that blob is provided. */
+&gpu {
+	status = "okay";
+};
+
+/* CAMSS controller. Sensor sub-nodes are not added yet: the stock camera
+ * sensors are vendor-only (`qcom,camera` nodes) with no mainline compatible
+ * identified, so the controller can probe but no capture device is exposed. */
+&camss {
+	status = "okay";
+};
+
 &tlmm {
 	panel_reset_active: panel-reset-active-state {
 		pins = "gpio98";
