@@ -42,6 +42,13 @@ The workflow below runs these checks on every push.
 ## References
 
 - [Denial](https://github.com/denialwm/denial)
-- [linux-perpetua](https://github.com/denialwm/linux-perpetua)
+- [linux-perpetua](https://github.com/denialwm/linux-perpetua) — port target (`perpetua/v7.3`)
 - [add-device procedure](https://github.com/denialwm/linux-perpetua/blob/perpetua/v7.3/.claude/skills/add-device/SKILL.md)
-- [LineageOS kernel for hummer](https://github.com/LineageOS/android_kernel_oneplus_sm8750)
+
+Upstream OnePlus/LineageOS source used as the reference for this port (pinned
+commits and per-feature source locations are in `record.md`):
+
+- [GKI kernel](https://github.com/LineageOS/android_kernel_oneplus_sm8750) (`lineage-24.0`) — in-tree vendor drivers (e.g. `qcom-hv-haptics.c`)
+- [device trees](https://github.com/LineageOS/android_kernel_oneplus_sm8750-devicetrees) — all hummer / 24811 board nodes with symbolic names
+- [out-of-tree modules](https://github.com/LineageOS/android_kernel_oneplus_sm8750-modules) — fingerprint (`oplus,fp_spi`) and VOOC charging/gauge driver sources
+

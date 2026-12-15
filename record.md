@@ -183,31 +183,89 @@ Related repos from the LineageOS device API:
     Remaining: on-device panel bring-up and brightness/ESD checks. No
     flashing has been authorized.
 
-### Feature-port assessment (survey + Perpetua v7.3 source, no hardware)
+### Source repositories (upstream reference material)
 
-Method: inspect the captured stock DTB (`runtime/fdt-stock.dtb`, kept local)
-for each hardware block, then check `denialwm/linux-perpetua` `perpetua/v7.3`
-for a mainline controller driver. Done without a device; on-device behavior
-is still unverified. Verified against Perpetua HEAD `f5ece4d2` (2026-12-14).
+All OnePlus/LineageOS source needed for the port is public. Local clones are in
+the workspace; commit hashes below pin what was actually inspected (2026-12-15).
 
-| block | stock DTB node | Perpetua v7.3 support | port path | hardware test? |
+| repo | URL | branch / pinned commit | local clone | holds |
 |---|---|---|---|---|
-| display DPU | `qcom,mdss_mdp@ae00000` (SDE, vendor) | `dpu_12_0_sm8750` catalog in `drm/msm/disp/dpu1` | mainline DPU already present; enable `&mdss`/`&dpu` in the hummer DTS | yes |
-| GPU | Adreno (SM8750) | `drm/msm` SM8750 GPU support present | enable GPU node | yes |
-| camera ISP | `qcom,q6isp`/`csid0..2` at `ad26000..` | `qcom,sm8750-camss` in `media/platform/qcom/camss` (CSID + icc resources) | mainline CAMSS present; needs sensor/CSID endpoints from stock | yes |
-| audio codec | `wcd939x` reset pinctrl, LPASS NOCs | `sound/soc/codecs/wcd939x.c` + `wcd939x-sdw.c`, USB SS mux present | mainline codec present; needs sound card + codec nodes | yes |
-| fingerprint | `oplus,fp_spi` on `spi@a90000` (goodix-berlin node is `status="disabled"`), reset gpio78 | no `oplus,fp_spi` driver; only `oneplus,aston-fingerprint` binding (different device) | needs a new mainline fingerprint driver | yes |
-| haptics | `qcom,hv-haptics@f000` on `qcom,pmih010x@7` (3 reg: f000/f100/f200, irq, many `qcom,*` props) | `qcom-spmi-haptics` matches only `qcom,spmi-haptics` / `qcom,pm8550b-haptics` / `qcom,pmih0108-haptics`, 2 reg (cfg/ptn) | vendor PMIHI010x HV block not covered; needs driver work | yes |
-| charging / fuel gauge | vendor PMIC battery/charger nodes | no matching mainline charger/gauge driver for the vendor PMIC | needs new driver work | yes |
+| GKI kernel | `https://github.com/LineageOS/android_kernel_oneplus_sm8750` | `lineage-24.0` / `2d6daf0b052473a3967e57b2ac3de170656fefe9` (2026-12-13; merges `sm8750/lineage-22.2`) | `lineage-hummer-kernel/` | core + in-tree vendor drivers (haptics, etc.) |
+| device trees | `https://github.com/LineageOS/android_kernel_oneplus_sm8750-devicetrees` / `d77b6851f0db0d2dcf8cae500489316353ee51d6` (2026-11-22) | `tools/lineage-dt/` | all hummer board nodes (with symbolic names) |
+| out-of-tree modules | `https://github.com/LineageOS/android_kernel_oneplus_sm8750-modules` / `95464088e045bdbe2c81d2f8e27dcfc8698a0df1` (2026-11-22) | `hummer-kernel-modules/` | fingerprint, charging, display/panel, other GKI vendor `.ko` sources |
+| target kernel | `https://github.com/denialwm/linux-perpetua` | `perpetua/v7.3` / `f5ece4d2cb837a652958237e3c547c28bac0ee2f` (2026-12-14; CI clones branch head) | `perpetua-kernel/` | mainline device port target |
+| panel generator | `https://github.com/zhaodongh/linux-msm-dsi-panel-driver-generator` (tool `lmdpdg`) | local | `tools/lmdpdg/` | generates `drm_panel` driver from vendor panel DTSI |
 
-Conclusion: none of these blocks can be switched on by adding a DTS node
-alone and calling it ported. The SoC-level controllers (DPU, GPU, CAMSS,
-WCD939x codec) are already mainlined in Perpetua and only need correctly
-described board-level nodes plus on-device validation. The vendor-only blocks
-(fingerprint, PMIHI010x haptics, VOOC charging/fuel gauge) have no matching
-mainline driver and would need driver development, which cannot be validated
-without flashing. Gate 2 stays paused, so all of the above remain unstarted
-rather than silently marked as done.
+Other repos listed by the LineageOS device API but not cloned:
+`android_device_oneplus_hummer`, `android_device_oneplus_sm8750-common`,
+`android_hardware_oplus` (used for vendor blobs/HALs, not kernel porting).
+
+Note on HTTPS: `git clone https://github.com/...` fails in this environment
+with `schannel: failed to receive handshake`. Use SSH
+(`git@github.com:LineageOS/...`) for local clones; CI runs on GitHub's network
+and uses HTTPS successfully.
+
+### Feature-port assessment (stock DTB + OnePlus source + Perpetua v7.3, no hardware)
+
+Method: for each hardware block, (1) locate the node in the captured stock DTB
+(`runtime/fdt-stock.dtb`, kept local), (2) find the named source node in
+`android_kernel_oneplus_sm8750-devicetrees`, (3) find the driver in the kernel
+or modules repo, (4) check `denialwm/linux-perpetua` `perpetua/v7.3` for an
+equivalent mainline controller. No device was connected; on-device behavior
+remains unverified. Source facts below are pinned to the commits above.
+
+**Hummer board nodes in the device-tree repo** (all hummer / product 24811):
+
+- `oplus/oplus_fp/oplus_fp_24811.dtsi` — fingerprint (`oplus,fp_spi`, L14B supply, gpio78 reset, pinctrl)
+- `oplus/oplus_chg/oplus-chg-24811.dtsi`, `oplus-chg-24811-pps.dtsi` — VOOC charging/gauge
+- `oplus/tp/hummer-oplus-tp-24811.dtsi` — synaptics-s3910 touch (already used for the ported touch node)
+- `qcom/audio/oplus/hummer-24811-audio-sun-overlay.dts{,i}` — WCD939x sound card
+- `qcom/camera/oplus/hummer-camera-overlay-T0.dts`, `hummer-camera-overlay-evb.dts`, `hummer_camera_overlay_common_{T0,evb}.dtsi` — cameras
+- `qcom/display/oplus/hummer-24811-display-sun-overlay.dts{,i}` — display/AA590 panel
+- `qcom/fingerprint/sun-fingerprint.dts{,i}` — fingerprint SoC wiring
+- `oplus/sensor/hummer-sensor-24811.dtsi`, `oplus/oplus_nfc/hummer_nfc.dtsi`, `oplus/oplus_misc/oplus-misc-24811.dtsi`
+- `qcom/wlan/oplus/hummer_sun-peach-cnss-v8-overlay.dts{,i}` — Wi-Fi
+- `oplus/hummer-24811-sun-overlay.dts`, `oplus/hummer_overlay_common.dtsi` — board top-level
+
+These DTS files are vendor-authored: they use `#ifdef OPLUS_FEATURE_*`, include
+chains and `oplus,*` bindings. They cannot be imported verbatim into Perpetua;
+they are the authoritative source for register values, supplies, GPIOs and
+timings when writing upstream-binding nodes.
+
+**Per block: stock node / vendor source / Perpetua support / port path**
+
+| block | stock DTB node | vendor source (kernel / modules / dts) | Perpetua v7.3 | port path |
+|---|---|---|---|---|
+| display DPU | `qcom,mdss_mdp@ae00000` (SDE) | `qcom/display/oplus/hummer-24811-display-sun-overlay.dtsi` | `dpu_12_0_sm8750` catalog in `drm/msm/disp/dpu1` | mainline DPU present; enable board nodes — HW test needed |
+| GPU | Adreno (SM8750) | `qcom/...` generic | `drm/msm` SM8750 GPU present | enable GPU node — HW test needed |
+| camera ISP | `qcom,q6isp`, `csid0..2 @ ad26/ad29/ad2c000`, `csid-lite0/1` | `qcom/camera/oplus/hummer-camera-overlay-*` | `qcom,sm8750-camss` in `media/platform/qcom/camss` (CSID + icc resources) | mainline CAMSS present; needs sensor/CSID endpoints — HW test needed |
+| audio codec | `wcd939x` reset pinctrl, LPASS NOCs | `qcom/audio/oplus/hummer-24811-audio-sun-overlay.dtsi` | `sound/soc/codecs/wcd939x.c`, `wcd939x-sdw.c`, `drivers/usb/typec/mux/wcd939x-usbss.c` | mainline codec present; needs sound-card + codec nodes — HW test needed |
+| fingerprint | `oplus,fp_spi` on `spi@a90000` (the `goodix-berlin@0` node is `status="disabled"`), reset gpio78, irq, L14B | DTS `oplus_fp_24811.dtsi`, `sun-fingerprint.dtsi`; driver in modules `oplus/secure/biometrics/fingerprints/bsp/uff/driver/` (`fp_driver.c` 1292 lines, `fp_platform.c`, `oplus_fp_common.c`, `fp_netlink.c`, `ree_spi/`) — `obj-m` module | no `oplus,fp_spi` driver; only `oneplus,aston-fingerprint` binding (different device) | new mainline driver needed; vendor driver is a GKI `.ko` depending on `mtk_disp_notify.h`, `oplus_fp_common.h`, TEE/binder-side TA — HW test needed |
+| haptics | `qcom,hv-haptics@f000` on `qcom,pmih010x@7`, reg `f000/f100/f200`, irq `fifo-empty`, many `qcom,*` props + `oplus,livetap_support` | kernel `drivers/input/misc/qcom-hv-haptics.c` + `-debugfs.c`, `include/linux/soc/qcom/qcom_hv_haptics.h`, `include/dt-bindings/input/qcom,hv-haptics.h`; match table `qcom,hv-haptics` / `qcom,pm8350b-haptics` / `qcom,pm5100-haptics` | `qcom-spmi-haptics.c` matches only `qcom,spmi-haptics` / `qcom,pm8550b-haptics` / `qcom,pmih0108-haptics`, 2 reg (cfg/ptn) | vendor HV driver exists in source but is a different driver (3-reg PMIHI010x block, vendor props); no mainline equivalent for this exact block — HW test needed |
+| charging / fuel gauge | vendor PMIC charger/gauge nodes | DTS `oplus-chg-24811.dtsi`/`-pps.dtsi`; driver in modules `oplus/kernel/charger/v2/` (143 `.c`, 132 `.h`, 12 MB: `charger_ic/`, `gauge_ic/` incl. bq27541/bq27z561, `voocphy/`, `mms/`, `ufcs/`) — built as `.ko`, depends on `oplus_chg_ic` framework + `-DOPLUS_CHG_KO_BUILD` | no matching mainline charger/gauge for the vendor PMIC | new mainline driver work; vendor stack is a self-contained subsystem — HW test needed |
+
+**Why the vendor drivers are not drop-in for Perpetua**
+
+1. Out-of-tree GKI modules: fingerprint Makefile uses `obj-m +=
+   oplus_bsp_uff_fp_driver.o`; charging uses `DEVICE_MODULES_PATH`, `-DOPLUS_CHG_KO_BUILD`
+   and `$(srctree)` relative include paths (e.g. `../../../../../../kernel/touchpanel/...`).
+   Perpetua's in-tree Kbuild would need these rewritten.
+2. Vendor/private dependencies: fingerprint includes `mtk_disp_notify.h`,
+   `oplus_fp_common.h` and needs a TEE/TA on the vendor side (the DTS node is
+   only the REE endpoint); charging depends on the `oplus_chg_ic` HAL framework,
+   UFCS and a dynamic-config subsystem — none exist in Perpetua.
+3. Different mainline driver families: e.g. haptics — OnePlus uses
+   `qcom-hv-haptics.c`, Perpetua uses `qcom-spmi-haptics.c` (2 reg vs 3 reg,
+   different compatibles). The two are not interchangeable.
+
+Conclusion: none of these blocks can be switched on by adding a DTS node alone
+and calling it ported. The SoC-level controllers (DPU, GPU, CAMSS, WCD939x
+codec) are already mainlined in Perpetua and need correctly described board
+nodes plus on-device validation. The vendor-only blocks (fingerprint, PMIHI010x
+haptics, VOOC charging/fuel gauge) have full source available as reference but
+no mainline driver match, so they need driver-development work. All remain
+unstarted: Gate 2 (flashing) is paused and no on-device verification is possible
+under the current authorization.
 
 AA590 driver TODOs (`msleep(28)`, DCS `get_brightness`, `slice_per_pkt = 2`,
 `hdisplay` from selected mode) are generator artifacts shared with other
