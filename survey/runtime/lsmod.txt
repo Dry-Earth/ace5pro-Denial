@@ -1,0 +1,571 @@
+Module                  Size  Used by
+qca_cld3_peach_v2   12124160  0 
+camera_extension      565248  0 
+rmnet_shs             176128  0 
+rmnet_aps              32768  0 
+rmnet_perf             53248  0 
+rmnet_offload          28672  0 
+rmnet_perf_tether      20480  0 
+rmnet_wlan             49152  0 
+rmnet_core            278528  7 rmnet_shs,rmnet_aps,rmnet_perf,rmnet_offload,rmnet_perf_tether,rmnet_wlan
+ipanetm                12288  0 
+rmnet_ctl              20480  1 rmnet_core
+msm_drm              4079616  28 
+ipam                 4395008  20 qca_cld3_peach_v2,rmnet_core,ipanetm,rmnet_ctl
+coresight_tmc          69632  0 
+oplus_bsp_fpga_monitor    69632  1 msm_drm
+usb_f_qdss             28672  7 coresight_tmc
+machine_dlkm          135168  0 
+usb_f_gsi              69632  9 ipam
+camera               4997120  38 camera_extension
+swr_dmic_dlkm          24576  0 
+wcd9378_dlkm          438272  1 machine_dlkm
+wcd939x_dlkm          225280  3 machine_dlkm,swr_dmic_dlkm
+wcd938x_dlkm          151552  0 
+dwc3_msm              106496  4 msm_drm,usb_f_qdss,usb_f_gsi
+mbhc_dlkm              69632  3 wcd9378_dlkm,wcd939x_dlkm,wcd938x_dlkm
+fsa4480_i2c            24576  3 msm_drm,machine_dlkm,mbhc_dlkm
+leds_qti_flash         32768  1 camera
+qcom_hv_haptics       131072  1 
+wcd_usbss_i2c          53248  5 msm_drm,machine_dlkm,wcd939x_dlkm,dwc3_msm,mbhc_dlkm
+swr_haptics_dlkm       28672  1 
+lpass_bt_swr_dlkm      20480  0 
+lpass_cdc_va_macro_dlkm    73728  0 
+lpass_cdc_wsa2_macro_dlkm   139264  0 
+lpass_cdc_rx_macro_dlkm   135168  1 machine_dlkm
+lpass_cdc_wsa_macro_dlkm   131072  0 
+audio_pkt_dlkm         24576  2 
+wcd9xxx_dlkm           36864  29 wcd9378_dlkm,wcd939x_dlkm,wcd938x_dlkm
+swr_ctrl_dlkm          77824  5 lpass_bt_swr_dlkm,lpass_cdc_va_macro_dlkm,lpass_cdc_wsa2_macro_dlkm,lpass_cdc_rx_macro_dlkm,lpass_cdc_wsa_macro_dlkm
+audio_prm_dlkm         20480  2 machine_dlkm,wcd9xxx_dlkm
+audpkt_ion_dlkm        24576  2 audio_pkt_dlkm
+lpass_cdc_tx_macro_dlkm    90112  0 
+oplus_audio_daemon     24576  7 machine_dlkm,wcd9378_dlkm,wcd939x_dlkm,audio_pkt_dlkm,swr_ctrl_dlkm,audio_prm_dlkm,audpkt_ion_dlkm
+msm_kgsl             1683456  15 
+adsp_loader_dlkm       24576  4 machine_dlkm,mbhc_dlkm,swr_ctrl_dlkm,oplus_audio_daemon
+lpass_cdc_dlkm         81920  7 machine_dlkm,lpass_cdc_va_macro_dlkm,lpass_cdc_wsa2_macro_dlkm,lpass_cdc_rx_macro_dlkm,lpass_cdc_wsa_macro_dlkm,lpass_cdc_tx_macro_dlkm
+pinctrl_lpi_dlkm       28672  11 
+msm_eva               438272  0 
+spf_core_dlkm          20480  8 machine_dlkm,lpass_bt_swr_dlkm,audio_pkt_dlkm,swr_ctrl_dlkm,audio_prm_dlkm,adsp_loader_dlkm,lpass_cdc_dlkm,pinctrl_lpi_dlkm
+oplus_audio_sipa_tuning    16384  0 
+btfm_slim_codec        32768  0 
+gpr_dlkm               28672  3 audio_pkt_dlkm,audio_prm_dlkm,spf_core_dlkm
+bt_fm_swr              20480  0 
+synx_driver           126976  4 msm_drm,camera,msm_kgsl,msm_eva
+oplus_bsp_tp_nt36672c_noflash    90112  0 
+nxp_nci                40960  0 
+oplus_bsp_tp_ft3681   172032  0 
+ipclite                57344  1 synx_driver
+wsa883x_dlkm           61440  1 machine_dlkm
+oplus_bsp_tp_tcm_S3910   139264  0 
+oplus_bsp_tp_gt9916   122880  0 
+oplus_bsp_tp_gt9966   118784  0 
+oplus_bsp_tp_tcm_S3908   139264  0 
+msm_video             745472  0 
+oplus_bsp_tp_nt36532_noflash   126976  0 
+tms_device_modules     53248  0 
+oplus_bsp_tp_nt36528_noflash   102400  0 
+oplus_sensor_kookong_ir_spi    20480  0 
+smmu_proxy_dlkm        24576  2 msm_drm,camera,[permanent]
+cnss2                 442368  1 qca_cld3_peach_v2
+q6_notifier_dlkm       24576  3 audio_prm_dlkm,pinctrl_lpi_dlkm,gpr_dlkm
+oplus_bsp_tp_td4377_noflash   102400  0 
+oplus_bsp_tp_ft3658u_spi    94208  0 
+oplus_bsp_tp_nt36536_noflash   131072  0 
+spcom                  69632  0 
+wsa884x_dlkm          106496  1 machine_dlkm
+oplus_audio_aw87xxx   110592  0 
+oplus_bsp_tp_ft8057p    94208  0 
+oplus_bsp_tp_ft3683g   176128  0 
+oplus_bsp_tp_ft3518    94208  0 
+oplus_bsp_tp_novatek_common    20480  4 oplus_bsp_tp_nt36672c_noflash,oplus_bsp_tp_nt36532_noflash,oplus_bsp_tp_nt36528_noflash,oplus_bsp_tp_nt36536_noflash
+oplus_ipa_thermal      45056  0 
+hdcp_qseecom_dlkm      49152  1 msm_drm
+btpower                69632  2 btfm_slim_codec,bt_fm_swr
+oplus_network_sim_detect    12288  0 
+oplus_bsp_tp_focal_common    36864  5 oplus_bsp_tp_ft3681,oplus_bsp_tp_ft3658u_spi,oplus_bsp_tp_ft8057p,oplus_bsp_tp_ft3683g,oplus_bsp_tp_ft3518
+qcrypto_msm_dlkm       81920  0 
+oplus_audio_sipa       98304  4 machine_dlkm,oplus_audio_sipa_tuning
+oplus_bsp_tp_goodix_comnon    24576  2 oplus_bsp_tp_gt9916,oplus_bsp_tp_gt9966
+oplus_bsp_tp_ilitek7807s   233472  0 
+oplus_bsp_tp_syna_common    32768  3 oplus_bsp_tp_tcm_S3910,oplus_bsp_tp_tcm_S3908,oplus_bsp_tp_td4377_noflash
+oplus_sensor_interact    28672  1 
+oplus_network_esim     24576  0 
+cnss_utils             28672  3 qca_cld3_peach_v2,cnss2,btpower
+qcedev_mod_dlkm        65536  0 
+oplus_bsp_dfr_dump_reason    24576  0 [permanent]
+spss_utils             36864  0 
+frpc_adsprpc          135168  1 msm_eva
+snd_usb_audio_qmi      40960  0 
+qrtr_tun               12288  0 
+cnss_plat_ipc_qmi_svc    32768  1 cnss2
+msm_mmrm               53248  4 msm_drm,camera,msm_eva,msm_video
+oplus_bsp_dfr_dump_device_info    49152  1 oplus_bsp_dfr_dump_reason
+oplus_sensor_deviceinfo    49152  0 [permanent]
+oplus_audio_aw882xx   204800  0 
+msm_hw_fence          176128  2 msm_drm,synx_driver
+adsp_sleepmon          40960  1 
+oplus_bsp_tp_hbp_syna_s3910   147456  0 [permanent]
+qrtr_smd               12288  0 
+qrtr_mhi               16384  0 
+wcd939x_slave_dlkm     20480  1 wcd939x_dlkm
+wcd938x_slave_dlkm     16384  0 
+oplus_bsp_ist_down     24576  0 
+oplus_audio_tfa98xx_v6   212992  0 
+hdmi_dlkm              28672  1 
+qmp_dlkm               45056  0 
+radio_i2c_rtc6226_qca    49152  0 
+oplus_bsp_pogo_keyboard   102400  0 
+gsim                  270336  1 ipam
+oplus_bsp_synaptics_tcm2   311296  2 
+wlan_firmware_service    98304  1 cnss2,[permanent]
+rmnet_sch              16384  0 
+oplus_sensor_feedback    36864  1 oplus_sensor_interact,[permanent]
+wcd_core_dlkm          45056  11 machine_dlkm,wcd9378_dlkm,wcd939x_dlkm,wcd938x_dlkm,lpass_bt_swr_dlkm,lpass_cdc_va_macro_dlkm,lpass_cdc_wsa2_macro_dlkm,lpass_cdc_rx_macro_dlkm,lpass_cdc_wsa_macro_dlkm,wsa883x_dlkm,wsa884x_dlkm
+q6_pdr_dlkm            16384  1 q6_notifier_dlkm
+btfmcodec              49152  5 btfm_slim_codec,bt_fm_swr
+qce50_dlkm             90112  2 qcrypto_msm_dlkm,qcedev_mod_dlkm
+coresight_tgu          16384  0 
+stm_heartbeat          16384  0 
+smcinvoke_dlkm         32768  84 camera,smmu_proxy_dlkm,hdcp_qseecom_dlkm
+coresight_tpdm         73728  0 
+stm_ftrace             16384  0 
+qti_amoled_ecm         20480  0 
+oplus_audio_netlink    24576  0 
+coresight_tmc_sec      20480  0 
+mhi_dev_uci            24576  0 
+oplus_nfc              20480  2 nxp_nci,tms_device_modules
+oplus_audio_pa_manager    32768  3 machine_dlkm,oplus_audio_aw87xxx,oplus_audio_sipa
+oplus_audio_extend     20480  1 machine_dlkm
+sync_fence             20480  1 msm_drm
+oplus_network_oem_qmi    20480  2 oplus_network_sim_detect,oplus_network_esim
+wcd9378_slave_dlkm     16384  0 
+coresight_uetm         20480  0 
+coresight_stm          24576  0 
+smem_mailbox           20480  1 cnss_utils
+mhi_dev_satellite      24576  0 
+coresight_trace_noc    24576  0 
+coresight_cti          57344  0 
+oplus_magcvr_mxm1120    24576  0 
+qrng_dlkm              24576  0 
+oplus_magcvr_ak09973    20480  0 
+coresight_replicator    28672  0 
+stm_console            12288  0 
+rmnet_mem              32768  2 rmnet_core,ipam
+coresight_funnel       28672  0 
+coresight_tpda         28672  0 
+tz_log_dlkm            36864  0 
+stm_p_ost              16384  0 
+coresight_dummy        12288  0 
+oplus_bsp_tp_ilitek_common    16384  1 oplus_bsp_tp_ilitek7807s
+snd_soc_hdmi_codec     20480  0 
+oplus_secure_common    24576  0 
+nvmem_qfprom           20480  0 
+oplus_bsp_cs_press_f71   114688  0 
+msm_ext_display        20480  2 msm_drm,hdmi_dlkm,[permanent]
+stub_dlkm              12288  1 
+coresight_remote_etm    12288  0 
+oplus_network_rf_cable_monitor    12288  0 
+oplus_ft3683g          32768  0 [permanent]
+coresight_csr          28672  7 coresight_tmc,coresight_tpdm,coresight_tmc_sec,coresight_uetm,coresight_stm,coresight_dummy,coresight_remote_etm
+coresight_qmi          20480  3 coresight_tmc_sec,coresight_dummy,coresight_remote_etm
+oplus_hbp_core         94208  2 oplus_bsp_tp_hbp_syna_s3910,oplus_ft3683g,[permanent]
+cnss_prealloc          36864  2 qca_cld3_peach_v2,cnss2
+q6_dlkm                20480  0 
+oplus_sensor_ir_core    20480  1 oplus_sensor_kookong_ir_spi
+thermal_pa_adc         12288  0 
+oplus_bsp_uff_fp_driver    53248  3 
+cnss_nl                24576  1 qca_cld3_peach_v2
+oplus_bsp_mxm_up       32768  0 
+oplus_bsp_tp_common   389120  19 oplus_bsp_tp_nt36672c_noflash,oplus_bsp_tp_ft3681,oplus_bsp_tp_tcm_S3910,oplus_bsp_tp_gt9916,oplus_bsp_tp_gt9966,oplus_bsp_tp_tcm_S3908,oplus_bsp_tp_nt36532_noflash,oplus_bsp_tp_nt36528_noflash,oplus_bsp_tp_nt36536_noflash,oplus_bsp_tp_td4377_noflash,oplus_bsp_tp_ft3658u_spi,oplus_bsp_tp_ft8057p,oplus_bsp_tp_ft3683g,oplus_bsp_tp_ft3518,oplus_bsp_tp_novatek_common,oplus_bsp_tp_focal_common,oplus_bsp_tp_goodix_comnon,oplus_bsp_tp_ilitek7807s,oplus_bsp_tp_syna_common
+oplus_ak09970          28672  0 
+oplus_bsp_mxm_down     32768  0 
+oplus_bsp_ist_up       20480  0 
+oplus_magnetic_cover    36864  2 oplus_magcvr_mxm1120,oplus_magcvr_ak09973
+snd_event_dlkm         20480  5 machine_dlkm,lpass_bt_swr_dlkm,lpass_cdc_dlkm,pinctrl_lpi_dlkm,gpr_dlkm
+mac80211              987136  0 
+swr_dlkm               40960  13 swr_dmic_dlkm,wcd9378_dlkm,wcd939x_dlkm,wcd938x_dlkm,swr_haptics_dlkm,swr_ctrl_dlkm,bt_fm_swr,wsa883x_dlkm,wsa884x_dlkm,wcd939x_slave_dlkm,wcd938x_slave_dlkm,qmp_dlkm,wcd9378_slave_dlkm
+oplus_chg_v2         4182016  5 fsa4480_i2c,leds_qti_flash,qcom_hv_haptics,wcd_usbss_i2c,swr_haptics_dlkm
+oplus_bsp_tp_custom    20480  16 oplus_bsp_tp_nt36672c_noflash,oplus_bsp_tp_ft3681,oplus_bsp_tp_gt9916,oplus_bsp_tp_tcm_S3910,oplus_bsp_tp_gt9966,oplus_bsp_tp_tcm_S3908,oplus_bsp_tp_nt36528_noflash,oplus_bsp_tp_nt36536_noflash,oplus_bsp_tp_td4377_noflash,oplus_bsp_tp_ft3658u_spi,oplus_bsp_tp_ft8057p,oplus_bsp_tp_ft3683g,oplus_bsp_tp_ft3518,oplus_bsp_tp_ilitek7807s,oplus_bsp_synaptics_tcm2,oplus_bsp_tp_common
+mem_object             20480  1 smcinvoke_dlkm
+qcom_spmi_adc5_gen3    45056  0 
+oplus_bsp_dfr_pmic_monitor    40960  0 [permanent]
+oplus_bsp_dfr_keyevent_handler    20480  0 
+cfg80211             1040384  2 qca_cld3_peach_v2,mac80211
+horae_shell_temp       20480  1 oplus_ipa_thermal
+qcom_spss              28672  1 spss_utils
+coresight              94208  15 coresight_tmc,coresight_tgu,coresight_tpdm,coresight_tmc_sec,coresight_uetm,coresight_stm,coresight_trace_noc,coresight_cti,coresight_replicator,coresight_funnel,coresight_tpda,coresight_dummy,coresight_remote_etm,coresight_csr,coresight_qmi
+oplus_bsp_tri_key      77824  5 oplus_bsp_ist_down,oplus_bsp_mxm_up,oplus_ak09970,oplus_bsp_mxm_down,oplus_bsp_ist_up
+qti_glink_adc          12288  0 
+glink_pkt              36864  4 
+governor_gpubw_mon     12288  0 
+hwmon                  45056  1 qti_amoled_ecm
+oplus_wireless_pen     57344  0 
+ucsi_qti_glink         24576  2 fsa4480_i2c,wcd_usbss_i2c
+stm_core               36864  5 stm_heartbeat,stm_ftrace,coresight_stm,stm_console,stm_p_ost
+qti_battery_debug      20480  0 
+altmode_glink          24576  1 msm_drm
+gh_rm_booster          12288  0 
+governor_msm_adreno_tz    20480  0 
+slim_qcom_ngd_ctrl     57344  0 
+qcom_vadc_common       32768  1 qcom_spmi_adc5_gen3
+charger_ulog_glink     16384  0 
+gh_irq_lend            20480  1 msm_drm
+pmic_glink_debug       12288  0 
+gh_ctrl                16384  0 
+slimbus                36864  2 btfm_slim_codec,slim_qcom_ngd_ctrl
+qcom_q6v5_pas          65536  6 msm_kgsl,msm_hw_fence,adsp_sleepmon
+leds_qpnp_vibrator_ldo    12288  0 
+leds_aw210xx_algo      98304  0 
+qcom_rng               20480  0 
+oplus_fan              28672  0 
+repeater_qti_pmic_eusb2    20480  1 
+i2c_msm_geni           69632  0 
+si_core_module         36864  2 smcinvoke_dlkm,mem_object
+mhi                   135168  4 cnss2,qrtr_mhi,mhi_dev_uci,mhi_dev_satellite
+max31760_fan           16384  0 
+qti_devfreq_cdev       12288  0 
+qcom_pil_info          20480  1 qcom_q6v5_pas
+phy_msm_m31_eusb2      24576  2 
+f_fs_ipc_log           40960  0 
+i3c_master_msm_geni    77824  0 
+phy_msm_snps_eusb2     28672  0 
+thermal_config         16384  0 
+qcom_lpm               57344  0 [permanent]
+leds_qcom_flash        16384  0 
+gpu_dump_skip_cdev     12288  0 
+qcom_pon               12288  0 
+qcom_q6v5              28672  1 qcom_q6v5_pas
+repeater               20480  4 dwc3_msm,repeater_qti_pmic_eusb2,phy_msm_m31_eusb2,phy_msm_snps_eusb2
+leds_qcom_lpg          24576  0 
+oplus_haptic          356352  0 
+bcl_soc                12288  0 
+test_kit               32768  1 oplus_chg_v2
+reboot_mode            16384  1 qcom_pon
+nb7vpq904m             24576  0 
+usb_f_cdev             32768  7 
+qti_qmi_sensor_v2      24576  0 
+qcom_edac              12288  0 
+oplus_bsp_tp_notify    16384  6 msm_drm,oplus_bsp_tp_nt36672c_noflash,oplus_bsp_synaptics_tcm2,oplus_hbp_core,oplus_bsp_uff_fp_driver,oplus_bsp_tp_common
+oplus_gauge_i2c_rst    16384  2 oplus_chg_v2,i2c_msm_geni
+phy_msm_ssusb_qmp      24576  0 
+qti_userspace_cdev     12288  0 
+q2spi_geni            131072  0 
+xhci_sideband          20480  1 snd_usb_audio_qmi
+usb_f_ccid             24576  2 
+rdbg                   20480  0 
+ufcs_class            126976  1 oplus_chg_v2
+spi_msm_geni           57344  0 
+msm_geni_serial       102400  1 oplus_bsp_pogo_keyboard
+debugcc_kera           40960  0 [permanent]
+drm_display_helper    167936  1 msm_drm
+qcom_cpufreq_hw_debug    20480  0 
+pm8941_pwrkey          12288  0 
+qti_cpufreq_cdev       12288  0 
+ddr_cdev               12288  0 
+redriver               20480  2 dwc3_msm,nb7vpq904m
+qcom_spmi_temp_alarm    16384  0 
+qti_qmi_cdev           20480  0 
+qcom_i2c_pmic          20480  0 
+pci_msm_drv           241664  2 cnss2,mhi
+spmi_pmic_arb_debug    20480  0 
+debugcc_sun            40960  0 [permanent]
+qti_pmic_glink         24576  8 oplus_chg_v2,qti_glink_adc,oplus_wireless_pen,ucsi_qti_glink,qti_battery_debug,altmode_glink,charger_ulog_glink,pmic_glink_debug
+pdr_interface          24576  4 frpc_adsprpc,q6_pdr_dlkm,slim_qcom_ngd_ctrl,qti_pmic_glink
+evacc_tuna             20480  0 
+debugcc_tuna           40960  0 [permanent]
+qseecom_proxy          20480  3 hdcp_qseecom_dlkm,smcinvoke_dlkm,si_core_module
+videocc_tuna           20480  0 
+lt9611uxc              36864  0 
+qcom_sysmon            28672  3 qcom_spss,qcom_q6v5_pas,qcom_q6v5
+drm_dp_aux_bus         20480  0 
+oplus_magcvr_notify    16384  2 oplus_magnetic_cover,oplus_chg_v2
+glink_probe            20480  0 
+msm_memshare           28672  0 
+qsee_ipc_irq_bridge    12288  0 
+bwmon                  53248  0 
+memlat                 49152  0 
+gh_tlmm_vm_mem_access    12288  0 
+qcom_glink_spss        20480  2 qcom_spss,glink_probe
+rproc_qcom_common      40960  23 qca_cld3_peach_v2,ipam,qcom_hv_haptics,swr_haptics_dlkm,adsp_loader_dlkm,synx_driver,q6_notifier_dlkm,spss_utils,msm_hw_fence,adsp_sleepmon,btfmcodec,oplus_chg_v2,qcom_spss,slim_qcom_ngd_ctrl,qcom_q6v5_pas,qcom_q6v5,pci_msm_drv,qti_pmic_glink,pdr_interface,qcom_sysmon,glink_probe,msm_memshare,qsee_ipc_irq_bridge
+phy_generic            20480  2 
+gh_mem_notifier        16384  2 msm_drm,gh_tlmm_vm_mem_access
+msm_performance        40960  1 msm_kgsl,[permanent]
+oplus_camera_aw37004    20480  0 
+haptic_feedback        24576  2 qcom_hv_haptics,oplus_haptic
+qcom_smd               28672  1 rproc_qcom_common
+dmesg_dumper           20480  0 
+msm_gpi                77824  7 i2c_msm_geni,i3c_master_msm_geni,q2spi_geni
+usb_f_rndis            36864  3 usb_f_gsi
+phy_qcom_emu           20480  0 
+qcom_amoled_regulator    20480  0 
+slc_mpam               16384  0 
+sys_pm_vx              32768  0 
+qcom_glink_smem        20480  2 glink_probe,rproc_qcom_common
+oplus_mdmfeature       28672  0 
+qcom_glink             53248  8 qrtr_smd,qcom_spss,glink_pkt,glink_probe,msm_memshare,qcom_glink_spss,rproc_qcom_common,qcom_glink_smem
+qfprom_sys             12288  0 
+bam_dma                36864  0 
+qcom_stats             40960  1 sys_pm_vx
+msm_sharedmem          12288  1 
+qti_ocp_notifier       12288  0 
+qti_dmof_scmi          20480  0 
+oplus_mm_kevent_fb     28672  18 machine_dlkm,wcd9378_dlkm,wcd939x_dlkm,mbhc_dlkm,fsa4480_i2c,wcd_usbss_i2c,audio_pkt_dlkm,swr_ctrl_dlkm,audio_prm_dlkm,audpkt_ion_dlkm,oplus_audio_daemon,adsp_loader_dlkm,gpr_dlkm,oplus_audio_aw87xxx,oplus_audio_sipa,oplus_audio_aw882xx,oplus_audio_tfa98xx_v6,qcom_q6v5
+smp2p                  24576  0 
+sps_drv               208896  1 qce50_dlkm
+oplus_mm_kevent        24576  1 oplus_mm_kevent_fb
+oplus_trackpoint_report    20480  1 msm_drm
+msm_show_epoch         12288  0 [permanent]
+gh_panic_notifier      24576  1 dmesg_dumper
+qcom_iommu_debug       45056  0 
+mpam_msc_slc           16384  0 
+qti_fixed_regulator    12288  0 
+hvc_gunyah             24576  0 
+mpam_msc               20480  2 slc_mpam,mpam_msc_slc
+qcom_va_minidump       24576  6 qca_cld3_peach_v2,msm_drm,ipam,camera,msm_kgsl,gsim
+oplus_bsp_fw_update    16384  3 oplus_bsp_synaptics_tcm2,oplus_bsp_tp_common,oplus_chg_v2
+cpu_mpam               20480  0 
+oplus_bsp_fpga_notify    16384  8 msm_drm,oplus_bsp_fpga_monitor,oplus_bsp_tp_gt9916,oplus_bsp_tp_gt9966,oplus_audio_aw882xx,oplus_audio_tfa98xx_v6,oplus_chg_v2,oplus_bsp_tri_key
+platform_mpam          20480  1 slc_mpam
+boot_stats             20480  0 
+cpucp_log              36864  0 [permanent]
+qcom_cpuss_sleep_stats_v4    20480  0 
+cpufreq_stats_scmi_v2    20480  0 
+llcc_heuristics        12288  0 
+c1dcvs_scmi_v2         20480  0 
+dynpf_scmi             12288  0 
+mpam                   20480  2 cpu_mpam,platform_mpam
+panel_event_notifier    16384  12 msm_drm,oplus_sensor_interact,oplus_bsp_pogo_keyboard,oplus_bsp_synaptics_tcm2,qti_amoled_ecm,oplus_bsp_cs_press_f71,oplus_hbp_core,oplus_bsp_uff_fp_driver,oplus_bsp_tp_common,oplus_chg_v2,oplus_bsp_tri_key,oplus_wireless_pen
+qcom_ramdump           20480  3 ipam,cnss2,qcom_q6v5_pas
+cpufreq_stats_scmi_v3    20480  0 
+sysmon_subsystem_stats    28672  0 
+clk_scmi               12288  35 
+heap_mem_ext_v01       20480  1 msm_memshare
+pcie_pdc               20480  1 pci_msm_drv
+msm_show_resume_irq    20480  0 
+cdsprm                 53248  0 
+eud                    28672  0 
+qcom_pdr_msg           20480  1 pdr_interface
+qcom_cpuss_sleep_stats    24576  0 
+hung_task_enh          16384  0 
+pinctrl_spmi_mpp       24576  0 
+mem_hooks              12288  0 [permanent]
+qmi_helpers            32768  17 qca_cld3_peach_v2,rmnet_core,ipam,cnss2,snd_usb_audio_qmi,cnss_plat_ipc_qmi_svc,wlan_firmware_service,oplus_network_oem_qmi,coresight_qmi,slim_qcom_ngd_ctrl,qti_qmi_sensor_v2,qti_qmi_cdev,pdr_interface,qcom_sysmon,msm_memshare,heap_mem_ext_v01,qcom_pdr_msg
+pwm_qti_lpg            36864  0 
+pinctrl_spmi_gpio      32768  17 
+qcom_dynamic_ramoops    12288  0 
+smp2p_sleepstate       12288  0 [permanent]
+msm_sysstats           28672  1 msm_kgsl
+regmap_kunit           57344  0 
+virtio_blk             32768  0 
+virtio_balloon         32768  0 
+regmap_ram             16384  1 regmap_kunit
+r8153_ecm              12288  0 
+ppp_mppe               12288  0 
+ppp_deflate            12288  0 
+l2tp_ppp               28672  0 
+r8152                 147456  1 r8153_ecm
+pptp                   28672  0 
+l2tp_core              65536  1 l2tp_ppp
+pppox                  20480  2 l2tp_ppp,pptp
+bsd_comp               12288  0 
+gzvm                   57344  0 
+diag                   12288  0 
+rtl8150                24576  0 
+ppp_generic            40960  6 ppp_mppe,ppp_deflate,l2tp_ppp,pptp,pppox,bsd_comp
+tipc                  348160  9 diag
+usbmon                 40960  0 
+slhc                   20480  1 ppp_generic
+soc_topology_test      28672  0 
+virtio_pci             36864  0 
+virtio_pci_legacy_dev    24576  1 virtio_pci
+open_dice              12288  0 
+virtio_pci_modern_dev    32768  1 virtio_pci
+macsec                 65536  0 
+virtio_console         36864  0 
+kunit_test             49152  0 
+zram                   45056  2 
+hidp                   32768  0 
+hci_uart               77824  0 
+rfcomm                 65536  0 
+cdc_ncm                32768  0 
+vmw_vsock_virtio_transport    28672  0 
+zsmalloc               36864  1 zram
+wwan                   32768  0 
+fat_test               24576  0 
+vcpu_stall_detector    20480  0 
+nhc_udp                12288  0 
+mac802154             126976  0 
+vcan                   16384  0 
+soc_utils_test         12288  0 
+slcan                  24576  0 
+regmap_raw_ram         16384  1 regmap_kunit
+time_test              12288  0 
+ieee802154_6lowpan     28672  0 
+cdc_ether              20480  2 r8153_ecm,cdc_ncm
+hid_uclogic_test       28672  0 
+input_test             16384  0 
+iio_test_format        32768  0 
+nhc_mobility           12288  0 
+nhc_fragment           12288  0 
+nfc                   102400  0 
+ptp                    40960  0 
+pps_core               24576  1 ptp
+nhc_dest               12288  0 
+lib_test               12288  0 
+nhc_ipv6               12288  0 
+cctrng                 20480  0 
+btbcm                  24576  1 hci_uart
+btqca                  20480  1 hci_uart
+btsdio                 16384  0 
+dev_addr_lists_test    20480  0 
+kunit_example_test     20480  0 
+can                    28672  0 
+8021q                  36864  0 
+bluetooth             667648  6 hidp,hci_uart,rfcomm,btbcm,btqca,btsdio
+ax88179_178a           36864  0 
+9pnet_fd               24576  0 
+ieee802154_socket      28672  0 
+nhc_hop                12288  0 
+ieee802154            135168  3 mac802154,ieee802154_6lowpan,ieee802154_socket
+nhc_routing            12288  0 
+cdc_acm                36864  0 
+clk_gate_test          32768  0 
+cdc_eem                12288  0 
+clk_test              106496  0 
+ext4_inode_test        12288  0 
+libarc4                16384  2 mac80211,ppp_mppe
+kunit                  57344  15 regmap_kunit,soc_topology_test,kunit_test,fat_test,soc_utils_test,time_test,hid_uclogic_test,input_test,iio_test_format,lib_test,dev_addr_lists_test,kunit_example_test,clk_gate_test,clk_test,ext4_inode_test
+aqc111                 24576  0 
+asix                   49152  0 
+usbnet                 49152  7 r8153_ecm,cdc_ncm,cdc_ether,ax88179_178a,cdc_eem,aqc111,asix
+can_dev                49152  2 vcan,slcan
+mii                    24576  4 r8152,ax88179_178a,asix,usbnet
+9pnet                 102400  1 9pnet_fd
+rfkill                 36864  4 btpower,cfg80211,nfc,bluetooth
+6lowpan                32768  8 nhc_udp,ieee802154_6lowpan,nhc_mobility,nhc_fragment,nhc_dest,nhc_ipv6,nhc_hop,nhc_routing
+qnoc_sun              577536  0 [permanent]
+qnoc_tuna             532480  0 [permanent]
+qnoc_kera             393216  0 [permanent]
+icc_rpmh               24576  3 qnoc_sun,qnoc_tuna,qnoc_kera
+qcom_dcvs              69632  3 msm_kgsl,bwmon,memlat
+cambistmclkcc_sun      20480  8 
+cambistmclkcc_tuna     20480  0 
+camcc_kera             69632  0 
+camcc_sun              69632  141 
+camcc_tuna             69632  0 
+clk_dummy              16384  3 debugcc_kera,debugcc_sun,debugcc_tuna
+clk_rpmh               49152  22 
+dispcc_sun             61440  32 
+dcvs_fp                16384  1 qcom_dcvs
+dispcc_tuna            65536  0 
+evacc_sun              20480  6 
+gcc_kera               81920  0 
+gcc_sun                86016  86 
+gcc_tuna               77824  0 
+gpucc_kera             28672  0 
+gpucc_sun              36864  6 
+gpucc_tuna             36864  0 
+rpmh_regulator         28672  132 
+icc_bcm_voter          28672  1 icc_rpmh,[permanent]
+tcsrcc_sun             12288  3 
+sdhci_msm              65536  0 
+ufs_qcom              159744  1 
+tcsrcc_tuna            16384  0 
+videocc_sun            20480  7 
+mem_buf                36864  0 
+ufshcd_crypto_qti      20480  1 ufs_qcom
+clk_qcom              233472  33 msm_drm,camera,dwc3_msm,msm_kgsl,msm_video,msm_mmrm,debugcc_kera,pci_msm_drv,debugcc_sun,evacc_tuna,debugcc_tuna,videocc_tuna,cambistmclkcc_sun,cambistmclkcc_tuna,camcc_kera,camcc_sun,camcc_tuna,clk_dummy,clk_rpmh,dispcc_sun,dispcc_tuna,evacc_sun,gcc_kera,gcc_sun,gcc_tuna,gpucc_kera,gpucc_sun,gpucc_tuna,tcsrcc_sun,sdhci_msm,ufs_qcom,tcsrcc_tuna,videocc_sun
+qcom_rpmh              61440  5 camera,clk_rpmh,dcvs_fp,rpmh_regulator,icc_bcm_voter,[permanent]
+cqhci                  40960  1 sdhci_msm
+msm_qmp                32768  1 
+gh_virt_wdt            16384  0 
+qrtr_gunyah            16384  0 
+arm_smmu              143360  58 
+qcom_wdt_core          24576  1 gh_virt_wdt
+bcl_pmic5              45056  0 
+crm_v2                 49152  6 msm_drm,camera,pci_msm_drv,icc_bcm_voter,clk_qcom,qcom_rpmh
+qcom_ice               28672  4 sdhci_msm,ufs_qcom,ufshcd_crypto_qti,cqhci
+pmic_pon_log           16384  0 
+dcc_v2                 36864  0 
+pinctrl_sun            94208  14 
+gunyah_loader          94208  5 gh_irq_lend,dmesg_dumper,gh_panic_notifier,hvc_gunyah,qrtr_gunyah
+pinctrl_tuna           86016  0 
+mem_buf_msgq           24576  1 mem_buf
+memory_dump_v2         28672  1 cnss2
+qcom_aoss              28672  126 msm_kgsl,cnss2,btpower,qcom_spss,qcom_q6v5,sys_pm_vx,qcom_stats,msm_qmp
+pinctrl_kera           86016  0 
+qcom_dload_mode        20480  0 
+qcom_logbuf_boot_log    12288  0 
+qcom_logbuf_vendor_hooks    12288  0 [permanent]
+qcom_tsens             61440  0 
+qrtr                   61440  654 qrtr_tun,qrtr_smd,qrtr_mhi,qrtr_gunyah
+pinctrl_msm            40960  86 msm_drm,cnss2,nxp_nci,tms_device_modules,btpower,wcd_core_dlkm,i3c_master_msm_geni,pci_msm_drv,gh_tlmm_vm_mem_access,sdhci_msm,pinctrl_sun,pinctrl_tuna,pinctrl_kera
+qcom_pdc               20480  0 [permanent]
+qcom_ipc_logging       32768  52 ipanetm,rmnet_ctl,msm_drm,ipam,usb_f_qdss,usb_f_gsi,dwc3_msm,audio_pkt_dlkm,nxp_nci,cnss2,spcom,snd_usb_audio_qmi,cnss_plat_ipc_qmi_svc,gsim,mhi_dev_uci,mhi_dev_satellite,qcom_spmi_adc5_gen3,glink_pkt,ucsi_qti_glink,altmode_glink,slim_qcom_ngd_ctrl,charger_ulog_glink,i2c_msm_geni,mhi,f_fs_ipc_log,i3c_master_msm_geni,q2spi_geni,spi_msm_geni,msm_geni_serial,pci_msm_drv,qti_pmic_glink,glink_probe,qsee_ipc_irq_bridge,msm_gpi,qcom_glink_smem,qcom_glink,bam_dma,qti_ocp_notifier,smp2p,sps_drv,rpmh_regulator,sdhci_msm,ufs_qcom,qcom_rpmh,msm_qmp,bcl_pmic5,crm_v2,pmic_pon_log,qcom_aoss,qcom_tsens,qrtr,qcom_pdc
+minidump             1118208  12 msm_kgsl,cnss2,dmesg_dumper,qcom_va_minidump,ufs_qcom,qcom_wdt_core,dcc_v2,memory_dump_v2,qcom_dload_mode,qcom_logbuf_boot_log,qcom_logbuf_vendor_hooks,qcom_ipc_logging
+qcom_dma_heaps         65536  365 smmu_proxy_dlkm,msm_sysstats,minidump,[permanent]
+mem_buf_dev           106496  12 msm_drm,camera,msm_kgsl,msm_eva,msm_video,smmu_proxy_dlkm,qcedev_mod_dlkm,frpc_adsprpc,mem_object,mem_buf,mem_buf_msgq,qcom_dma_heaps
+mdt_loader             16384  8 ipam,camera,msm_kgsl,msm_eva,msm_video,qcom_spss,qcom_q6v5_pas,gunyah_loader
+qcom_iommu_util        81920  9 qca_cld3_peach_v2,msm_drm,ipam,coresight_tmc,camera,msm_kgsl,cnss2,qcom_iommu_debug,arm_smmu,[permanent]
+secure_buffer          36864  4 msm_kgsl,gunyah_loader,qcom_dma_heaps,mem_buf_dev
+tmecom_intf            24576  2 tz_log_dlkm,qcom_ice
+cpucp_fast             12288  0 
+ufs_oplus_dbg          32768  1 ufs_qcom
+thermal_pause          20480  0 
+sched_walt            479232  10 qca_cld3_peach_v2,rmnet_shs,qcom_lpm,bwmon,msm_performance,ufs_qcom,cpucp_fast,thermal_pause,[permanent]
+qcom_scm               98304  41 msm_drm,ipam,camera,audpkt_ion_dlkm,msm_kgsl,msm_eva,msm_video,hdcp_qseecom_dlkm,frpc_adsprpc,msm_hw_fence,smcinvoke_dlkm,coresight_tpdm,coresight_tmc_sec,tz_log_dlkm,oplus_secure_common,mem_object,qcom_spss,governor_msm_adreno_tz,qcom_q6v5_pas,si_core_module,phy_msm_m31_eusb2,phy_msm_snps_eusb2,msm_memshare,dmesg_dumper,msm_sharedmem,gh_panic_notifier,eud,qcom_cpuss_sleep_stats,qrtr_gunyah,arm_smmu,qcom_wdt_core,qcom_ice,gunyah_loader,memory_dump_v2,qcom_dload_mode,pinctrl_msm,qcom_pdc,qcom_dma_heaps,qcom_iommu_util,mdt_loader,secure_buffer
+device_info            32768  5 msm_drm,oplus_bsp_synaptics_tcm2,oplus_bsp_tp_common,oplus_chg_v2,ufs_oplus_dbg,[permanent]
+qcom_pmu_lib           36864  2 memlat,msm_performance
+gh_rm_drv             106496  16 msm_drm,msm_eva,msm_hw_fence,gh_rm_booster,gh_irq_lend,gh_tlmm_vm_mem_access,gh_mem_notifier,dmesg_dumper,gh_panic_notifier,hvc_gunyah,qrtr_gunyah,gunyah_loader,minidump,mem_buf_dev,secure_buffer,qcom_scm
+oplus_bsp_boot_projectinfo    24576  11 msm_drm,oplus_bsp_fpga_monitor,cnss2,oplus_sensor_deviceinfo,oplus_bsp_dfr_dump_device_info,oplus_bsp_pogo_keyboard,oplus_nfc,oplus_chg_v2,oplus_bsp_tp_custom,oplus_wireless_pen,device_info,[permanent]
+boot_mode              20480  10 msm_drm,qcom_hv_haptics,wcd_usbss_i2c,cnss2,oplus_bsp_synaptics_tcm2,oplus_bsp_tp_common,oplus_chg_v2,leds_aw210xx_algo,i2c_msm_geni,oplus_haptic,[permanent]
+socinfo                53248  5 machine_dlkm,camera,msm_kgsl,icc_rpmh,sched_walt
+qcom_reboot_reason     12288  0 
+gdsc_regulator         32768  60 clk_qcom
+stub_regulator         12288  0 
+qcom_spmi_pmic         20480  0 
+phy_qcom_ufs_qmp_v4_niobe    24576  0 
+phy_qcom_ufs_qmp_v4_sun    24576  1 
+phy_qcom_ufs_qrbtc_sdm845    24576  0 
+qcom_llcc_pmu          24576  1 qcom_pmu_lib
+gh_arm_drv             16384  1 gh_rm_drv
+smem                   28672  23 ipam,cnss2,oplus_bsp_dfr_dump_reason,oplus_sensor_deviceinfo,adsp_sleepmon,oplus_sensor_feedback,smem_mailbox,oplus_chg_v2,oplus_bsp_dfr_pmic_monitor,qcom_q6v5,rdbg,qcom_glink_spss,rproc_qcom_common,qcom_smd,qcom_glink_smem,oplus_mdmfeature,qcom_stats,smp2p,sysmon_subsystem_stats,msm_qmp,minidump,oplus_bsp_boot_projectinfo,socinfo
+bootloader_log         12288  0 
+oplusboot              24576  4 oplus_bsp_dfr_dump_device_info,oplus_bsp_tp_common,oplus_bsp_boot_projectinfo,boot_mode
+buildvariant           16384  1 oplus_bsp_boot_projectinfo
+cmd_db                 20480  7 msm_kgsl,cnss2,icc_rpmh,clk_rpmh,dcvs_fp,rpmh_regulator,qcom_rpmh,[permanent]
+cpu_hotplug            12288  0 
+cpu_phys_log_map       16384  4 memlat,qti_dmof_scmi,qcom_pmu_lib,qcom_llcc_pmu,[permanent]
+debug_symbol           16384  3 oplus_bsp_dfr_dump_device_info,qcom_logbuf_vendor_hooks,minidump,[permanent]
+debug_regulator        24576  5 qcom_amoled_regulator,qti_fixed_regulator,rpmh_regulator,gdsc_regulator,stub_regulator
+proxy_consumer         20480  3 qti_fixed_regulator,rpmh_regulator,gdsc_regulator
+gh_dbl                 20480  5 msm_hw_fence,dmesg_dumper,gh_panic_notifier,qrtr_gunyah,gh_rm_drv
+gh_msgq                24576  5 msm_drm,msm_eva,smmu_proxy_dlkm,mem_buf_msgq,gh_rm_drv
+gic_intr_routing       28672  0 
+kernel_fb              28672  12 camera,oplus_bsp_ist_down,oplus_bsp_pogo_keyboard,oplus_sensor_feedback,oplus_bsp_cs_press_f71,oplus_bsp_mxm_up,oplus_ak09970,oplus_bsp_mxm_down,oplus_bsp_ist_up,oplus_chg_v2,oplus_bsp_tri_key,haptic_feedback
+icc_debug              16384  1 icc_rpmh
+qcom_scmi_client       16384  11 coresight_uetm,memlat,qti_dmof_scmi,mpam_msc_slc,cpucp_log,cpufreq_stats_scmi_v2,llcc_heuristics,c1dcvs_scmi_v2,dynpf_scmi,mpam,qcom_pmu_lib
+iommu_logger           16384  1 arm_smmu
+llcc_qcom              49152  5 msm_drm,camera,msm_kgsl,msm_eva,msm_video
+msm_dma_iommu_mapping    16384  2 msm_drm,qcom_dma_heaps
+nvmem_qcom_spmi_sdam    12288  16 
+olc                    20480  8 oplus_bsp_fpga_monitor,camera,oplus_bsp_synaptics_tcm2,oplus_hbp_core,oplus_bsp_uff_fp_driver,oplus_bsp_tp_common,oplus_chg_v2,oplus_bsp_tri_key
+oplus_charger_present    16384  1 boot_mode
+oplus_ftm_mode         16384  1 boot_mode
+oplus_mdmrst           16384  0 
+phy_qcom_ufs           32768  4 ufs_qcom,phy_qcom_ufs_qmp_v4_niobe,phy_qcom_ufs_qmp_v4_sun,phy_qcom_ufs_qrbtc_sdm845
+qcom_scmi_vendor       12288  1 
+qcom_cpu_vendor_hooks    16384  0 
+qcom_cpufreq_hw        36864  0 
+qcom_cpufreq_thermal    12288  0 [permanent]
+qcom_hwspinlock        12288  3 
+qcom_ipcc              20480  33 [permanent]
+qpnp_power_on          40960  1 qcom_reboot_reason
+qnoc_qos               16384  3 qnoc_sun,qnoc_tuna,qnoc_kera
+qcom_cpucp             20480  9 
+qti_thermal_vendor_hooks    12288  0 
+qti_regmap_debugfs     24576  11 wcd9378_dlkm,wcd939x_dlkm,wcd938x_dlkm,fsa4480_i2c,wcd_usbss_i2c,lpass_cdc_dlkm,wsa883x_dlkm,wsa884x_dlkm,qmp_dlkm,qcom_i2c_pmic,qcom_spmi_pmic
+rtc_pm8xxx             12288  1 
+sg                     40960  0 
+spmi_pmic_arb          40960  1 msm_drm

@@ -63,14 +63,21 @@ Full backup: `hummer-survey/partitions/` with `SHA256SUMS`, verified OK.
 
 ### Bootloader tree
 
-Captured from a running LineageOS boot with root:
+Captured from a running LineageOS boot with root. The local, unredacted survey
+stays outside this repository. The small, useful subset committed here is:
 
-- `hummer-survey/runtime/fdt-stock.dtb` (magic `d00dfeed`)
-- `hummer-survey/runtime/cmdline.txt`
-- `hummer-survey/runtime/bootconfig.txt`
-- `hummer-survey/runtime/iomem.txt`
-- `hummer-survey/runtime/lsmod.txt`
-- `hummer-survey/runtime/dmesg.txt`
+- `survey/partitions/SHA256SUMS` — hashes of the 10 local partition images (no image data)
+- `survey/reference/stock.config` — reference kernel configuration (7073 lines)
+- `survey/runtime/uname.txt` — release string
+- `survey/runtime/iomem.txt` — reserved-memory and device ranges
+- `survey/runtime/lsmod.txt` — stock module list
+- `survey/runtime/cmdline.sanitized.txt` — boot args with serial, chip ID, panel ID/SN and AVB key hash redacted
+- `survey/runtime/bootconfig.sanitized.txt` — bootconfig with serial and chip ID redacted
+- `survey/runtime/dmesg.sanitized.txt` — boot log with serial, chip ID, panel ID/SN, AVB key hash, Wi-Fi MACs and AP identifiers redacted
+
+The raw `fdt-stock.dtb`, `cmdline.txt`, `bootconfig.txt`, `dmesg.txt` and all
+partition images are intentionally not committed. `fixtures/hummer-stock.dtb`
+is the redacted DTB fixture used by the handoff test.
 
 Root node:
 

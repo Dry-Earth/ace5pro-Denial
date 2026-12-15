@@ -26,8 +26,9 @@ device; the compositor itself is hardware-independent.
 | active slot | _a |
 | reference kernel | LineageOS 24.0, 6.6.144, commit `01ee97578159` |
 
-Captured runtime data and partition backups are **not** committed here (they
-are large and device-specific); see `record.md` for their local paths and hashes.
+A redacted survey subset lives under `survey/`: partition checksums, the stock
+kernel config, and sanitized boot/runtime logs. Partition images and raw,
+identifying logs stay local; see `record.md` for their paths and hashes.
 
 ## Status
 
