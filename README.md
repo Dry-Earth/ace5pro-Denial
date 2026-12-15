@@ -32,9 +32,12 @@ identifying logs stay local; see `record.md` for their paths and hashes.
 
 ## Status
 
-Draft. `devices/hummer/` and the DTS are generated from captured data but have
-not passed `devices/check` or `devices/handoff/test` yet. The workflow below
-runs those checks on every push.
+Gate 1 (import) passes in CI: `make Image dtbs`, `devices/check` and
+`devices/handoff/test` all succeed (latest redacted-history validation: run
+`49501293322`). The built Image carries the hummer DTB, the built-in tree boots
+with model `OnePlus Ace 5 Pro`, and the AA590 panel driver compiles. Gate 2
+(on-device boot) is not started; see `record.md` for the gate and feature status.
+The workflow below runs these checks on every push.
 
 ## References
 

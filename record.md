@@ -133,7 +133,9 @@ Related repos from the LineageOS device API:
 
 ### Gates
 
-- Gate 1 (import): **PASS** in CI (run 49215278077).
+- Gate 1 (import): **PASS** in CI. Initial pass: run 49215278077. Latest
+  validation after history rewrite and survey redaction: run 49501293322
+  (`make Image dtbs`, `devices/check`, `devices/handoff/test` all green).
   - `devices/config` builds; `make Image dtbs` succeeds.
   - `devices/check` passes all checks (identity differs from every other
     device, Image carries the DTB, no board checks / textual includes /
@@ -145,7 +147,7 @@ Related repos from the LineageOS device API:
 - Gate 2 (boot as is): not started - requires flashing the built Image to the
   device and reaching userspace with the handoff marker present.
 - Gate 3 (fix): in progress.
-  - **touch (synaptics-s3910): PORTED** (commit 6ae362b). Node in
+  - **touch (synaptics-s3910): PORTED** (commit 90d0ec4). Node in
     `sm8750-oneplus-hummer.dts` uses the mainline `syna,s3910` binding;
     driver `synaptics_tcm_spi.c` and `syna,s3910.yaml` already exist in
     Perpetua, enabled with `CONFIG_TOUCHSCREEN_SYNAPTICS_TCM_SPI=m`.
