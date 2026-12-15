@@ -263,14 +263,61 @@ timings when writing upstream-binding nodes.
    `qcom,hv-haptics` block is HAP530/PMIHI0108, which the mainline
    `qcom-spmi-haptics.c` already drives, so it was ported as a DTS node only.
 
-Conclusion: none of these blocks can be switched on by adding a DTS node alone
-and calling it ported. The SoC-level controllers (DPU, GPU, CAMSS, WCD939x
-codec) are already mainlined in Perpetua and need correctly described board
-nodes plus on-device validation. The vendor-only blocks (fingerprint, PMIHI010x
-haptics, VOOC charging/fuel gauge) have full source available as reference but
-no mainline driver match, so they need driver-development work. All remain
-unstarted: Gate 2 (flashing) is paused and no on-device verification is possible
-under the current authorization.
+### Porting round 2 — what was actually added (2026-12-15)
+
+Done and validated in CI (run `49553627825`, `✓ validate in 22m48s`):
+
+- **GPU**: `&gpu { status = "okay" }`. No `firmware-name` for the zap shader
+  (`gen80000_zap.mbn` is in vendor firmware); the Adreno driver falls back.
+- **CAMSS**: `&camss { status = "okay" }`. Controller probes; no camera sensor
+  sub-nodes yet (stock sensors are vendor `qcom,camera` nodes with no identified
+  mainline `compatible`). Image/capture hardware remains unverified.
+- **Haptics**: fully ported as a DTS node. The stock `qcom,hv-haptics@f000` is
+  HAP530_HV; the vendor driver itself defines `HAP530_HV = 0x5 /* PMIH010X */`
+  and uses only two register bases (cfg/ptn), so it matches the mainline
+  `qcom-spmi-haptics.c` `hap530_hv` support. Added
+  `&pmih0108 { haptics@f000 }` with compatible
+  `qcom,pmih0108-haptics`/`qcom,spmi-haptics`, reg `<0xf000>, <0xf100>`, irq
+  `<0x7 0xf0 0x1 IRQ_TYPE_EDGE_RISING>`, `qcom,vmax-microvolt=<1250000>` and
+  `qcom,lra-period-us=<5900>` (stock 0x4ec mV / 0x16fa us rounded to the
+  binding's 50000 uV / 5 us multiples), plus `CONFIG_INPUT_QCOM_SPMI_HAPTICS=y`.
+  CI log confirms `CC drivers/input/misc/qcom-spmi-haptics.o` and a clean
+  `devices/check`. The stock 3rd register and `qcom,*`/`oplus,*` tuning
+  properties are dropped. Motor feel/ESD is still hardware-unverified.
+
+Remainder of round 2 — investigated, **not** added, with exact blockers:
+
+- **Audio**: hummer's speaker amps are SIA91XX (`si,sia91xx`, I2C, firmware
+  `sipa.bin`); Perpetua has **no** `si,sia91xx` driver (other OnePlus boards use
+  `awinic,aw88261`). WCD939x codec + SDW + USBSS drivers do exist. A sound card
+  cannot be completed without the amp driver — a node referencing a missing
+  codec would make the card fail to probe, so none was added. Path: port/write a
+  mainline `si,sia91xx` amplifier driver, then mirror the WCD939x DAI-link
+  topology from `sm8750-oneplus-erhai.dts`/`sm8750-mtp.dts`.
+- **Fingerprint**: Perpetua has `drivers/misc/oplus-uff-fp.c`
+  (`CONFIG_OPLUS_UFF_FP`, compatible `oneplus,aston-fingerprint` /
+  `oneplus,infiniti-fingerprint`) for the secure-world UFF sensor's power/reset/
+  IRQ platform control. It requires reset GPIO, interrupt GPIO and vdd-supply,
+  and matches `aston_data` (3.010 V) or `infiniti_data` (3.2 V). Hummer's stock
+  `oplus,fp_spi` node has reset GPIO 78 and L14B `ldo-config` 3.008 V, **but no
+  interrupt GPIO** — dmesg shows notifications arrive via
+  `touchpanel_event_register_notifier`, a different model. So the existing
+  driver cannot be used as-is. Path: extend `oplus-uff-fp.c` with a hummer
+  variant (touch-notifier path, ~3.0 V), or wire the real sensor IRQ; then add a
+  `oneplus,hummer-fingerprint` node. The matching TA (`uff_face/jv/spi.b00..mdt`)
+  is proprietary and stays in vendor firmware.
+- **VOOC charging / fuel gauge**: no mainline counterpart; the vendor stack is
+  a self-contained 12 MB subsystem (`oplus_chg_ic` HAL, UFCS, voocphy) built as
+  GKI modules. Path: write a mainline charger/gauge driver against
+  `Documentation/devicetree/bindings/power/supply/` using the stock
+  `oplus-chg-24811.dtsi` values; large effort, hardware-unverifiable here.
+
+Conclusion: DPU (already present), GPU and CAMSS controllers are on; haptics is
+fully mainlined as a node. Audio, fingerprint and VOOC charging remain blocked
+on missing mainline drivers (SIA91XX amp, fingerprint IRQ/TA, oplus_chg stack)
+and need driver-development work. All hardware remains unvalidated on-device:
+Gate 2 (flashing) is paused and no on-device verification is possible under the
+current authorization.
 
 AA590 driver TODOs (`msleep(28)`, DCS `get_brightness`, `slice_per_pkt = 2`,
 `hdisplay` from selected mode) are generator artifacts shared with other
