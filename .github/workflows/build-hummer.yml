@@ -50,6 +50,11 @@ jobs:
              kernel/drivers/gpu/drm/panel/panel-oneplus-hummer-aa590.c
           cp device-port/panel/aa590/driver/oneplus,hummer-boe-aa590.yaml \
              kernel/Documentation/devicetree/bindings/display/panel/oneplus,hummer-boe-aa590.yaml
+          # Fingerprint: UFF variant without a sensor IRQ, plus the FOD
+          # forwarder in the existing Synaptics TouchComm driver.
+          cp device-port/fingerprint/oneplus,hummer-fingerprint.yaml \
+             kernel/Documentation/devicetree/bindings/misc/oneplus,hummer-fingerprint.yaml
+          git -C kernel apply ../device-port/fingerprint/hummer-uff-touch.patch
           python3 - <<'PY'
           from pathlib import Path
 
@@ -100,6 +105,11 @@ jobs:
           grep -n 'panel-oneplus-hummer-aa590.o' kernel/drivers/gpu/drm/panel/Makefile
           grep -n 'oneplus,hummer-boe-aa590' \
             kernel/Documentation/devicetree/bindings/display/panel/oneplus,hummer-boe-aa590.yaml
+          echo "=== fingerprint driver entries ==="
+          grep -n 'oneplus,hummer-fingerprint' kernel/drivers/misc/oplus-uff-fp.c
+          grep -n 'uff_fp_touch_notify' kernel/drivers/input/touchscreen/synaptics_tcm_spi.c
+          grep -n 'oneplus,hummer-fingerprint' \
+            kernel/Documentation/devicetree/bindings/misc/oneplus,hummer-fingerprint.yaml
 
       - name: Configure
         working-directory: kernel

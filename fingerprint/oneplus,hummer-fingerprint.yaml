@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/misc/oneplus,hummer-fingerprint.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: OnePlus Ace 5 Pro under-display fingerprint platform control
+
+maintainers:
+  - OnePlus Ace 5 Pro port contributors
+
+description: |
+  Power and reset wiring for the optical under-display fingerprint sensor of
+  the OnePlus Ace 5 Pro. The secure world owns the sensor SPI bus; this node
+  only exposes supply, reset and the touch controller that reports a finger
+  in the fingerprint area. There is no dedicated sensor IRQ line: the
+  Synaptics TouchComm driver forwards FOD down/up to the UFF platform driver.
+
+properties:
+  compatible:
+    const: oneplus,hummer-fingerprint
+
+  reset-gpios:
+    maxItems: 1
+    description: Active-low sensor reset, TLMM 78 on the production board.
+
+  vdd-supply:
+    description: Sensor analog supply, fixed at 3.008 V by the stock LDO config.
+
+  touchscreen:
+    $ref: /schemas/types.yaml#/definitions/phandle
+    description: Phandle of the TouchComm controller delivering FOD events.
+
+required:
+  - compatible
+  - reset-gpios
+  - vdd-supply
+  - touchscreen
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/gpio/gpio.h>
+
+    &tlmm {
+            fp_reset_active: fp-reset-active-state {
+                    pins = "gpio78";
+                    function = "gpio";
+                    drive-strength = <2>;
+                    bias-disable;
+            };
+    };
+
+    &spi4 {
+            ts: touchscreen@0 {
+                    compatible = "syna,s3910";
+                    reg = <0>;
+            };
+    };
+
+    / {
+            fingerprint {
+                    compatible = "oneplus,hummer-fingerprint";
+                    reset-gpios = <&tlmm 78 GPIO_ACTIVE_LOW>;
+                    vdd-supply = <&vreg_l14b_3p0>;
+                    touchscreen = <&ts>;
+                    pinctrl-names = "default";
+                    pinctrl-0 = <&fp_reset_active>;
+            };
+    };

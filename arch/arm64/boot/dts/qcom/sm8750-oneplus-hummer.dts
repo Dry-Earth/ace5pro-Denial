@@ -209,12 +209,19 @@
 		drive-strength = <2>;
 		bias-pull-down;
 	};
+
+	fp_reset_active: fp-reset-active-state {
+		pins = "gpio78";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-disable;
+	};
 };
 
 &spi4 {
 	status = "okay";
 
-	touchscreen@0 {
+	ts: touchscreen@0 {
 		compatible = "syna,s3910";
 		reg = <0>;
 		spi-max-frequency = <19000000>;
@@ -233,6 +240,21 @@
 		avdd-supply = <&vreg_l16b_2p8>;
 
 		wakeup-source;
+	};
+};
+
+/* Fingerprint: the stock oplus,fp_spi node uses TLMM 78 for reset and L14B
+ * at a fixed 3.008 V. It has no AP-facing interrupt; the Synaptics FOD
+ * gesture is forwarded to this platform control by synaptics_tcm_spi. */
+/ {
+	fingerprint {
+		compatible = "oneplus,hummer-fingerprint";
+		reset-gpios = <&tlmm 78 GPIO_ACTIVE_LOW>;
+		vdd-supply = <&vreg_l14b_3p0>;
+		touchscreen = <&ts>;
+
+		pinctrl-names = "default";
+		pinctrl-0 = <&fp_reset_active>;
 	};
 };
 
@@ -299,6 +321,14 @@
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
 		};
 
+		/* Fingerprint analogue rail (stock L14B, fixed 3.008 V). */
+		vreg_l14b_3p0: ldo14 {
+			regulator-name = "vreg_l14b_3p0";
+			regulator-min-microvolt = <3008000>;
+			regulator-max-microvolt = <3008000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+
 		/* Touch analogue rail (stock L16B). */
 		vreg_l16b_2p8: ldo16 {
 			regulator-name = "vreg_l16b_2p8";
@@ -339,14 +369,15 @@
  * TODO (step 1 import, from reference devicetree):
  *   - display: verify the AA590 vddio/vci and DSI rails on hardware; they
  *     are wired from the stock PMIC values and the same-SoC erhai mapping.
- *   - fingerprint, haptics, charging (VOOC) and battery fuel gauge
+ *   - charging (VOOC) and battery fuel gauge
  *   - cameras, audio codec, modem/sensors as the feature matrix requires
  *
  * See record.md "Feature-port assessment" for the stock-DTB nodes and the
  * Perpetua v7.3 driver status behind each of these items. The SoC-level
  * controllers (DPU, GPU, CAMSS, WCD939x codec) are already mainlined and need
- * board nodes + on-device validation; the vendor-only blocks (oplus,fp_spi,
- * PMIHI010x hv-haptics, VOOC charge/gauge) need new mainline drivers.
+ * board nodes + on-device validation; fingerprint and haptics now have
+ * mainline-style nodes. The remaining vendor-only block (VOOC
+ * charge/gauge) still needs mainline drivers.
  *
  * Rules from add-device SKILL: describe hardware in the device tree with
  * upstream bindings only.  Do not import vendor stacks, board checks in

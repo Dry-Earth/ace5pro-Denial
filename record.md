@@ -294,30 +294,53 @@ Remainder of round 2 — investigated, **not** added, with exact blockers:
   codec would make the card fail to probe, so none was added. Path: port/write a
   mainline `si,sia91xx` amplifier driver, then mirror the WCD939x DAI-link
   topology from `sm8750-oneplus-erhai.dts`/`sm8750-mtp.dts`.
-- **Fingerprint**: Perpetua has `drivers/misc/oplus-uff-fp.c`
-  (`CONFIG_OPLUS_UFF_FP`, compatible `oneplus,aston-fingerprint` /
-  `oneplus,infiniti-fingerprint`) for the secure-world UFF sensor's power/reset/
-  IRQ platform control. It requires reset GPIO, interrupt GPIO and vdd-supply,
-  and matches `aston_data` (3.010 V) or `infiniti_data` (3.2 V). Hummer's stock
-  `oplus,fp_spi` node has reset GPIO 78 and L14B `ldo-config` 3.008 V, **but no
-  interrupt GPIO** — dmesg shows notifications arrive via
-  `touchpanel_event_register_notifier`, a different model. So the existing
-  driver cannot be used as-is. Path: extend `oplus-uff-fp.c` with a hummer
-  variant (touch-notifier path, ~3.0 V), or wire the real sensor IRQ; then add a
-  `oneplus,hummer-fingerprint` node. The matching TA (`uff_face/jv/spi.b00..mdt`)
-  is proprietary and stays in vendor firmware.
+- **Fingerprint (round-2 finding, superseded by round 3)**: Perpetua's
+  `drivers/misc/oplus-uff-fp.c` (`CONFIG_OPLUS_UFF_FP`) only matched
+  `oneplus,aston-fingerprint` / `oneplus,infiniti-fingerprint` and required
+  reset GPIO, interrupt GPIO and vdd-supply. Hummer's stock `oplus,fp_spi` has
+  reset GPIO 78 and L14B `ldo-config` 3.008 V, **but no interrupt GPIO** —
+  dmesg showed `touchpanel_event_register_notifier`. That blocker is addressed
+  in round 3 below. The matching TA (`uff_face/jv/spi.b00..mdt`) is proprietary
+  and stays in vendor firmware.
 - **VOOC charging / fuel gauge**: no mainline counterpart; the vendor stack is
   a self-contained 12 MB subsystem (`oplus_chg_ic` HAL, UFCS, voocphy) built as
   GKI modules. Path: write a mainline charger/gauge driver against
   `Documentation/devicetree/bindings/power/supply/` using the stock
   `oplus-chg-24811.dtsi` values; large effort, hardware-unverifiable here.
 
-Conclusion: DPU (already present), GPU and CAMSS controllers are on; haptics is
-fully mainlined as a node. Audio, fingerprint and VOOC charging remain blocked
-on missing mainline drivers (SIA91XX amp, fingerprint IRQ/TA, oplus_chg stack)
-and need driver-development work. All hardware remains unvalidated on-device:
-Gate 2 (flashing) is paused and no on-device verification is possible under the
-current authorization.
+Conclusion after round 2: DPU (already present), GPU and CAMSS controllers are
+on; haptics is fully mainlined as a node. Audio, fingerprint and VOOC charging
+were still blocked on missing mainline drivers (SIA91XX amp, fingerprint
+IRQ/TA, oplus_chg stack) and needed driver-development work. All hardware
+remains unvalidated on-device: Gate 2 (flashing) is paused and no on-device
+verification is possible under the current authorization.
+
+### Porting round 3 — fingerprint via touch FOD events (2026-12-16, CI pending)
+
+The round-2 fingerprint blocker was the absent AP-facing sensor IRQ. The vendor
+fingerprint driver got its presentation events from the touch panel instead, so
+the port adds a small in-kernel bridge rather than importing that vendor stack:
+
+- `fingerprint/hummer-uff-touch.patch` adds `include/linux/uff_fp_notify.h`
+  (atomic notifier + `struct uff_fp_touch_event`) and patches two Perpetua
+  drivers. `drivers/misc/oplus-uff-fp.c` gains a `oneplus,hummer-fingerprint`
+  match: no `interrupt-gpios`, reset from TLMM 78, `vdd` fixed to the stock
+  3.008 V / 150 mA, and a notifier keyed by the `touchscreen` phandle.
+  `UFF_FP_IOC_RD_IRQ_VALUE` reports the touch state when there is no IRQ; the
+  existing `/dev/fingerprint_dev` read/poll sequence ABI is unchanged.
+- `drivers/input/touchscreen/synaptics_tcm_spi.c` forwards only firmware FOD
+  down/up (`0x80`/`0x81`, and the no-FOD-up lift path) to that notifier. Wake
+  keys and ordinary MT contacts are not treated as fingerprint captures.
+- `fingerprint/oneplus,hummer-fingerprint.yaml` is the new binding. The DTS
+  node supplies L14B via a new fixed 3.008 V regulator and points
+  `touchscreen = <&ts>` at the Synaptics node. `CONFIG_OPLUS_UFF_FP=m` enables
+  the platform driver; the workflow installs the binding and applies the patch
+  before `devices/config`.
+
+This is a kernel-side control path only. The proprietary TA
+(`uff_face`/`uff_jv`/`uff_spi` firmware) is still required for biometric
+capture, and no fingerprint functionality has been validated on hardware.
+CI status will be recorded here after the validation run.
 
 AA590 driver TODOs (`msleep(28)`, DCS `get_brightness`, `slice_per_pkt = 2`,
 `hdisplay` from selected mode) are generator artifacts shared with other

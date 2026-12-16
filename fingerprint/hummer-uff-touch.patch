@@ -1,0 +1,445 @@
+diff --git a/drivers/input/touchscreen/synaptics_tcm_spi.c b/drivers/input/touchscreen/synaptics_tcm_spi.c
+index f17032d..8fe4d0a 100644
+--- a/drivers/input/touchscreen/synaptics_tcm_spi.c
++++ b/drivers/input/touchscreen/synaptics_tcm_spi.c
+@@ -57,6 +57,7 @@
+ #include <linux/pm_wakeirq.h>
+ #include <linux/pm_wakeup.h>
+ #include <linux/property.h>
++#include <linux/uff_fp_notify.h>
+ #include <drm/drm_panel.h>
+ 
+ #include "synaptics_tcm_gesture.h"
+@@ -526,6 +527,22 @@ static void syna_tcm_release_contacts(struct syna_tcm *ts)
+ 	input_sync(ts->input);
+ }
+ 
++/* The UFF platform control on boards without a sensor IRQ needs the same
++ * down/up presentation that the factory fingerprint driver got from the
++ * touch panel. Only firmware FOD contacts are forwarded: a wake key or a
++ * normal touch is not a fingerprint capture.
++ */
++static void syna_tcm_notify_fod(struct syna_tcm *ts, unsigned int state,
++				unsigned int x, unsigned int y)
++{
++	struct uff_fp_touch_event event = {
++		.x = x, .y = y, .state = state, .timestamp = ts->irq_time,
++	};
++
++	if (ts->fod_layout)
++		uff_fp_touch_notify(&ts->spi->dev, &event);
++}
++
+ static bool syna_tcm_code_has_width(u8 code)
+ {
+ 	return (code >= SYNA_TCM_TOUCH_TIMESTAMP &&
+@@ -728,6 +745,7 @@ static bool syna_tcm_report_gesture(struct syna_tcm *ts)
+ 	if (error) {
+ 		ts->gesture_errors++;
+ 		if (ts->fod_contact) {
++			syna_tcm_notify_fod(ts, 0, 0, 0);
+ 			syna_tcm_release_contacts(ts);
+ 			ts->fod_contact = false;
+ 		}
+@@ -747,11 +765,13 @@ static bool syna_tcm_report_gesture(struct syna_tcm *ts)
+ 					       gesture.x, gesture.y, true);
+ 			input_mt_sync_frame(ts->input);
+ 			input_sync(ts->input);
++			syna_tcm_notify_fod(ts, 1, gesture.x, gesture.y);
+ 			ts->fod_contact = true;
+ 		}
+ 		return true;
+ 	} else if (gesture.code == SYNA_TCM_GESTURE_FOD_UP && ts->fod_contact) {
+ 		ts->fod_ups++;
++		syna_tcm_notify_fod(ts, 0, 0, 0);
+ 		syna_tcm_release_contacts(ts);
+ 		ts->fod_contact = false;
+ 		return true;
+@@ -770,6 +790,7 @@ static bool syna_tcm_report_gesture(struct syna_tcm *ts)
+ 		 */
+ 		if (ts->fod_contact) {
+ 			ts->fod_ups++;
++			syna_tcm_notify_fod(ts, 0, 0, 0);
+ 			syna_tcm_release_contacts(ts);
+ 			ts->fod_contact = false;
+ 		} else if (time_before(jiffies, ts->fod_missed_at + HZ / 2)) {
+@@ -804,6 +825,8 @@ static void syna_tcm_report_touch(struct syna_tcm *ts)
+ 	}
+ 
+ 	input_set_timestamp(ts->input, ts->irq_time);
++	if (ts->fod_contact)
++		syna_tcm_notify_fod(ts, 0, 0, 0);
+ 	ts->fod_contact = false;
+ 	for (i = 0; i < ts->max_objects; i++) {
+ 		object = &ts->objects[i];
+diff --git a/drivers/misc/oplus-uff-fp.c b/drivers/misc/oplus-uff-fp.c
+index d13cf7e..5ec1042 100644
+--- a/drivers/misc/oplus-uff-fp.c
++++ b/drivers/misc/oplus-uff-fp.c
+@@ -1,7 +1,8 @@
+ // SPDX-License-Identifier: GPL-2.0-only
+ /* Oplus UFF sensor platform control. SPI transfers are owned by QTEE.
+  * GPIOs, supplies and timings come from the factory trees and UFF driver
+- * of each phone.
++ * of each phone. Some boards have no sensor IRQ to the application processor:
++ * there the fingerprint presentation is forwarded from the touch controller.
+  */
+ #include <linux/atomic.h>
+ #include <linux/delay.h>
+@@ -12,6 +13,7 @@
+ #include <linux/miscdevice.h>
+ #include <linux/module.h>
+ #include <linux/mutex.h>
++#include <linux/notifier.h>
+ #include <linux/of.h>
+ #include <linux/platform_device.h>
+ #include <linux/poll.h>
+@@ -20,11 +22,48 @@
+ #include <linux/slab.h>
+ #include <linux/uaccess.h>
+ #include <linux/uff_fp.h>
++#include <linux/uff_fp_notify.h>
+ 
+ struct uff_fp_data {
+ 	int min_uV, max_uV;
++	bool touch_notify;
+ };
+ 
++struct uff_fp_touch_notice {
++	struct device *dev;
++	const struct uff_fp_touch_event *event;
++};
++
++struct uff_fp_notifier {
++	struct notifier_block nb;
++	struct device_node *node;
++};
++
++static ATOMIC_NOTIFIER_HEAD(uff_fp_touch_list);
++
++int uff_fp_touch_register_notifier(struct notifier_block *nb)
++{
++	return atomic_notifier_chain_register(&uff_fp_touch_list, nb);
++}
++EXPORT_SYMBOL_GPL(uff_fp_touch_register_notifier);
++
++int uff_fp_touch_unregister_notifier(struct notifier_block *nb)
++{
++	return atomic_notifier_chain_unregister(&uff_fp_touch_list, nb);
++}
++EXPORT_SYMBOL_GPL(uff_fp_touch_unregister_notifier);
++
++void uff_fp_touch_notify(struct device *dev,
++			 const struct uff_fp_touch_event *event)
++{
++	struct uff_fp_touch_notice notice = { .dev = dev, .event = event };
++
++	if (!dev || !event)
++		return;
++	atomic_notifier_call_chain(&uff_fp_touch_list, 0, &notice);
++}
++EXPORT_SYMBOL_GPL(uff_fp_touch_notify);
++
+ struct uff_fp {
+ 	struct miscdevice misc;
+ 	struct mutex lock;
+@@ -37,6 +76,11 @@ struct uff_fp {
+ 	int irq;
+ 	bool opened, powered, standby, removed;
+ 	u32 reset_sequence;
++	struct uff_fp_notifier touch_nb;
++	struct device_node *touch_node;
++	bool touch_notify;
++	bool touch_down;
++	unsigned int touch_x, touch_y;
+ };
+ 
+ static void uff_fp_free(struct kref *ref)
+@@ -54,8 +98,9 @@ static int uff_fp_power_off(struct uff_fp *fp)
+ 	ret = regulator_disable(fp->vdd);
+ 	if (ret)
+ 		return ret;
+-	if (!fp->standby)
++	if (!fp->standby && fp->irq >= 0)
+ 		disable_irq(fp->irq);
++	WRITE_ONCE(fp->touch_down, false);
+ 	fp->standby = false;
+ 	fp->powered = false;
+ 	return 0;
+@@ -83,7 +128,8 @@ static int uff_fp_power_on(struct uff_fp *fp)
+ 	msleep(10);
+ 	fp->reset_sequence++;
+ 	fp->powered = true;
+-	enable_irq(fp->irq);
++	if (fp->irq >= 0)
++		enable_irq(fp->irq);
+ 	return 0;
+ }
+ 
+@@ -96,6 +142,41 @@ static irqreturn_t uff_fp_irq(int irq, void *data)
+ 	return IRQ_HANDLED;
+ }
+ 
++static int uff_fp_touch_notifier(struct notifier_block *nb, unsigned long action,
++				 void *data)
++{
++	const struct uff_fp_touch_notice *notice = data;
++	struct uff_fp_notifier *entry = container_of(nb, struct uff_fp_notifier, nb);
++	struct uff_fp *fp = container_of(entry, struct uff_fp, touch_nb);
++	bool down;
++
++	(void)action;
++	if (!notice || !notice->event || !notice->dev ||
++	    entry->node != notice->dev->of_node)
++		return NOTIFY_DONE;
++	down = notice->event->state != 0;
++	if (down == READ_ONCE(fp->touch_down))
++		return NOTIFY_OK;
++	WRITE_ONCE(fp->touch_down, down);
++	WRITE_ONCE(fp->touch_x, notice->event->x);
++	WRITE_ONCE(fp->touch_y, notice->event->y);
++	if (down) {
++		atomic_inc(&fp->sequence);
++		wake_up_interruptible(&fp->wait);
++	}
++	return NOTIFY_OK;
++}
++
++static void uff_fp_unregister_touch(struct uff_fp *fp)
++{
++	if (!fp->touch_notify)
++		return;
++	uff_fp_touch_unregister_notifier(&fp->touch_nb.nb);
++	of_node_put(fp->touch_node);
++	fp->touch_node = NULL;
++	fp->touch_notify = false;
++}
++
+ static int uff_fp_open(struct inode *inode, struct file *file)
+ {
+ 	struct uff_fp *fp = container_of(file->private_data, struct uff_fp, misc);
+@@ -171,10 +252,12 @@ static long uff_fp_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
+ 		if (ret < 0)
+ 			break;
+ 		ret = 0;
+-		if (standby)
+-			disable_irq(fp->irq);
+-		else
+-			enable_irq(fp->irq);
++		if (fp->irq >= 0) {
++			if (standby)
++				disable_irq(fp->irq);
++			else
++				enable_irq(fp->irq);
++		}
+ 		fp->standby = standby;
+ 		break;
+ 	case UFF_FP_IOC_ENABLE_POWER:
+@@ -199,7 +282,10 @@ static long uff_fp_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
+ 		fp->reset_sequence++;
+ 		break;
+ 	case UFF_FP_IOC_RD_IRQ_VALUE:
+-		value = gpiod_get_value_cansleep(fp->irq_gpio);
++		if (fp->touch_notify)
++			value = READ_ONCE(fp->touch_down);
++		else
++			value = gpiod_get_value_cansleep(fp->irq_gpio);
+ 		if (value < 0)
+ 			ret = value;
+ 		else if (copy_to_user((void __user *)arg, &value, sizeof(value)))
+@@ -278,37 +364,58 @@ static int uff_fp_probe(struct platform_device *pdev)
+ 	kref_init(&fp->ref);
+ 	init_waitqueue_head(&fp->wait);
+ 	atomic_set(&fp->sequence, 0);
++	fp->irq = -1;
+ 	fp->reset = devm_gpiod_get(dev, "reset", GPIOD_OUT_HIGH);
+ 	if (IS_ERR(fp->reset)) {
+ 		ret = PTR_ERR(fp->reset);
+ 		goto fail;
+ 	}
+-	fp->irq_gpio = devm_gpiod_get(dev, "interrupt", GPIOD_IN);
+-	if (IS_ERR(fp->irq_gpio)) {
+-		ret = PTR_ERR(fp->irq_gpio);
+-		goto fail;
++	if (data->touch_notify) {
++		fp->touch_node = of_parse_phandle(dev->of_node, "touchscreen", 0);
++		if (!fp->touch_node) {
++			ret = -ENODEV;
++			goto fail;
++		}
++		fp->touch_notify = true;
++		fp->touch_nb.node = fp->touch_node;
++		fp->touch_nb.nb.notifier_call = uff_fp_touch_notifier;
++		ret = uff_fp_touch_register_notifier(&fp->touch_nb.nb);
++		if (ret) {
++			of_node_put(fp->touch_node);
++			fp->touch_node = NULL;
++			fp->touch_notify = false;
++			goto fail;
++		}
++	} else {
++		fp->irq_gpio = devm_gpiod_get(dev, "interrupt", GPIOD_IN);
++		if (IS_ERR(fp->irq_gpio)) {
++			ret = PTR_ERR(fp->irq_gpio);
++			goto fail;
++		}
+ 	}
+ 	fp->vdd = devm_regulator_get(dev, "vdd");
+ 	if (IS_ERR(fp->vdd)) {
+ 		ret = PTR_ERR(fp->vdd);
+-		goto fail;
++		goto fail_unregister;
+ 	}
+ 	ret = regulator_set_voltage(fp->vdd, data->min_uV, data->max_uV);
+ 	if (ret)
+-		goto fail;
++		goto fail_unregister;
+ 	ret = regulator_set_load(fp->vdd, 150000);
+ 	if (ret)
+-		goto fail;
+-	fp->irq = gpiod_to_irq(fp->irq_gpio);
+-	if (fp->irq < 0) {
+-		ret = fp->irq;
+-		goto fail;
++		goto fail_unregister;
++	if (!data->touch_notify) {
++		fp->irq = gpiod_to_irq(fp->irq_gpio);
++		if (fp->irq < 0) {
++			ret = fp->irq;
++			goto fail_unregister;
++		}
++		ret = devm_request_irq(dev, fp->irq, uff_fp_irq,
++				       IRQF_TRIGGER_RISING | IRQF_NO_AUTOEN,
++				       dev_name(dev), fp);
++		if (ret)
++			goto fail_unregister;
+ 	}
+-	ret = devm_request_irq(dev, fp->irq, uff_fp_irq,
+-			       IRQF_TRIGGER_RISING | IRQF_NO_AUTOEN,
+-			       dev_name(dev), fp);
+-	if (ret)
+-		goto fail;
+ 	fp->misc = (struct miscdevice) {
+ 		.minor = MISC_DYNAMIC_MINOR,
+ 		.name = "fingerprint_dev",
+@@ -317,13 +424,16 @@ static int uff_fp_probe(struct platform_device *pdev)
+ 		.mode = 0600,
+ 	};
+ 	ret = misc_register(&fp->misc);
+-	if (ret) {
+-		devm_free_irq(dev, fp->irq, fp);
+-		goto fail;
+-	}
++	if (ret)
++		goto fail_unregister;
+ 	platform_set_drvdata(pdev, fp);
+ 	return 0;
+- fail:
++
++fail_unregister:
++	if (fp->irq >= 0)
++		devm_free_irq(dev, fp->irq, fp);
++	uff_fp_unregister_touch(fp);
++fail:
+ 	kref_put(&fp->ref, uff_fp_free);
+ 	return dev_err_probe(dev, ret, "UFF platform setup failed\n");
+ }
+@@ -332,6 +442,7 @@ static void uff_fp_remove(struct platform_device *pdev)
+ {
+ 	struct uff_fp *fp = platform_get_drvdata(pdev);
+ 
++	uff_fp_unregister_touch(fp);
+ 	misc_deregister(&fp->misc);
+ 	mutex_lock(&fp->lock);
+ 	fp->removed = true;
+@@ -339,7 +450,8 @@ static void uff_fp_remove(struct platform_device *pdev)
+ 		dev_err(&pdev->dev, "Failed to disable fingerprint supply\n");
+ 	mutex_unlock(&fp->lock);
+ 	wake_up_interruptible(&fp->wait);
+-	devm_free_irq(&pdev->dev, fp->irq, fp);
++	if (fp->irq >= 0)
++		devm_free_irq(&pdev->dev, fp->irq, fp);
+ 	kref_put(&fp->ref, uff_fp_free);
+ }
+ 
+@@ -348,8 +460,8 @@ static int uff_fp_suspend(struct device *dev)
+ 	struct uff_fp *fp = dev_get_drvdata(dev);
+ 	int ret;
+ 
+-	/* Signed-firmware sleep with the IRQ gated may retain sensor state.
+-	 * Unprepared/active capture must still block system suspend. */
++	/* Signed-firmware sleep with its event source gated may retain sensor
++	 * state. Unprepared/active capture must still block system suspend. */
+ 	mutex_lock(&fp->lock);
+ 	ret = fp->powered && !fp->standby ? -EBUSY : 0;
+ 	mutex_unlock(&fp->lock);
+@@ -367,9 +479,17 @@ static const struct uff_fp_data infiniti_data = {
+ 	.min_uV = 3200000, .max_uV = 3200000,
+ };
+ 
++/* Hummer's stock ldo-config is 3.008 V, 150 mA. There is no sensor IRQ:
++ * the Synaptics panel driver forwards FOD down/up through uff_fp_touch_list.
++ */
++static const struct uff_fp_data hummer_data = {
++	.min_uV = 3008000, .max_uV = 3008000, .touch_notify = true,
++};
++
+ static const struct of_device_id uff_fp_of_match[] = {
+ 	{ .compatible = "oneplus,aston-fingerprint", .data = &aston_data },
+ 	{ .compatible = "oneplus,infiniti-fingerprint", .data = &infiniti_data },
++	{ .compatible = "oneplus,hummer-fingerprint", .data = &hummer_data },
+ 	{ }
+ };
+ MODULE_DEVICE_TABLE(of, uff_fp_of_match);
+diff --git a/include/linux/uff_fp_notify.h b/include/linux/uff_fp_notify.h
+new file mode 100644
+index 0000000..36d2b06
+--- /dev/null
++++ b/include/linux/uff_fp_notify.h
+@@ -0,0 +1,46 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#ifndef _LINUX_UFF_FP_NOTIFY_H
++#define _LINUX_UFF_FP_NOTIFY_H
++
++#include <linux/errno.h>
++#include <linux/ktime.h>
++#include <linux/notifier.h>
++
++struct device;
++
++/* Touch-controller view of an under-display fingerprint presentation. The
++ * secure world owns the sensor itself; this only substitutes for the missing
++ * dedicated IRQ on boards whose fingerprint events come from the touch panel.
++ */
++struct uff_fp_touch_event {
++	unsigned int x;
++	unsigned int y;
++	unsigned int state;		/* 1 = down, 0 = up */
++	unsigned int early_down;
++	unsigned long area_count;
++	ktime_t timestamp;
++};
++
++#if IS_ENABLED(CONFIG_OPLUS_UFF_FP)
++int uff_fp_touch_register_notifier(struct notifier_block *nb);
++int uff_fp_touch_unregister_notifier(struct notifier_block *nb);
++void uff_fp_touch_notify(struct device *dev,
++			 const struct uff_fp_touch_event *event);
++#else
++static inline int uff_fp_touch_register_notifier(struct notifier_block *nb)
++{
++	return 0;
++}
++
++static inline int uff_fp_touch_unregister_notifier(struct notifier_block *nb)
++{
++	return 0;
++}
++
++static inline void uff_fp_touch_notify(struct device *dev,
++				       const struct uff_fp_touch_event *event)
++{
++}
++#endif
++
++#endif /* _LINUX_UFF_FP_NOTIFY_H */
