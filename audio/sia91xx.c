@@ -290,12 +290,15 @@ static int sia91xx_prepare(struct snd_pcm_substream *substream,
 	return sia91xx_apply_proc(sia, sia->startup, sia->startup_num);
 }
 
-static int sia91xx_shutdown(struct snd_pcm_substream *substream,
-			    struct snd_soc_dai *dai)
+static void sia91xx_shutdown(struct snd_pcm_substream *substream,
+			     struct snd_soc_dai *dai)
 {
 	struct sia91xx *sia = snd_soc_component_get_drvdata(dai->component);
+	int ret;
 
-	return sia91xx_apply_proc(sia, sia->shutdown, sia->shutdown_num);
+	ret = sia91xx_apply_proc(sia, sia->shutdown, sia->shutdown_num);
+	if (ret)
+		dev_warn(sia->dev, "failed to apply shutdown table: %d\n", ret);
 }
 
 static const struct snd_soc_dai_ops sia91xx_dai_ops = {
