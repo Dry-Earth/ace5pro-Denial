@@ -345,8 +345,10 @@ CI run `49703979043` (`✓ validate in 18m21s`) was green for `make Image dtbs`,
 `devices/check` and the handoff test. Its log showed no `oplus-uff-fp.o` or
 `synaptics_tcm_spi.o` compile line: both are tristate `=m`, and that target
 does not build modules. The workflow was therefore extended to `make ... Image
-dtbs modules` so those patched drivers are really compiled; the follow-up run
-status is recorded below.
+dtbs modules`. Follow-up run `49971959917` (`✓ validate in 57m27s`) is green
+and its log confirms `CC [M] drivers/misc/oplus-uff-fp.o`,
+`CC [M] drivers/input/touchscreen/synaptics_tcm_spi.o` and both `.ko` links,
+plus a clean `devices/check` and handoff test.
 
 Comparison with `https://github.com/renhiyama/pagani-linux` (Linux 7.1 fork for
 OnePlus 13s/13T `pagani`, also SM8750; only three commits):
@@ -366,6 +368,13 @@ OnePlus 13s/13T `pagani`, also SM8750; only three commits):
   `oplus,dsi-brightness-default-level = <1638>` and `max = 4094`; the generated
   AA590 driver previously used 4094 for both. It now starts at 1638, matching
   the vendor configuration while keeping the hardware ceiling as max.
+- Re-checked the SIA91XX audio blocker from source. The vendor `sipa_i2c_probe`
+  needs a separate `si,sipa-dev` platform node, reads the SIA9177 ID at register
+  `0x06`, and gets its actual register init tables from `sipa.bin`
+  (`SIPA_PARAM_FW` / per-channel `SIPA_CHIP_CFG`). That firmware is proprietary
+  and only listed in `survey/vendor/firmware-manifest.txt`; a codec without it
+  could probe but would be silent. No speculative amp driver or sound card was
+  added.
 
 AA590 driver TODOs (`msleep(28)`, DCS `get_brightness`, `slice_per_pkt = 2`,
 `hdisplay` from selected mode) are generator artifacts shared with other
