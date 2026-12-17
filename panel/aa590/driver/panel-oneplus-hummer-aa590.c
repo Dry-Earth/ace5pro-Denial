@@ -1299,7 +1299,9 @@ panel_aa590_p_3_a0020_dsc_create_backlight(struct mipi_dsi_device *dsi)
 	struct device *dev = &dsi->dev;
 	const struct backlight_properties props = {
 		.type = BACKLIGHT_RAW,
-		.brightness = 4094,
+		/* Stock oplus,dsi-brightness-default-level from the AA590 DTSI;
+		 * 4094 is the hardware ceiling, not the initial brightness. */
+		.brightness = 1638,
 		.max_brightness = 4094,
 	};
 

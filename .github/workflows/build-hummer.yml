@@ -118,10 +118,12 @@ jobs:
           echo "=== config diff vs defconfig ==="
           diff -u arch/arm64/configs/defconfig ../build-hummer/.config | head -80 || true
 
-      - name: Build Image and dtbs
+      - name: Build Image, dtbs and modules
         working-directory: kernel
         run: |
-          make ARCH=arm64 LLVM=1 O=../build-hummer -j"$(nproc)" Image dtbs
+          # Include modules so tristate board drivers (touch and UFF) are
+          # actually compiled by CI, not only linked as metadata in .config.
+          make ARCH=arm64 LLVM=1 O=../build-hummer -j"$(nproc)" Image dtbs modules
 
       - name: devices/check
         working-directory: kernel

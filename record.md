@@ -315,7 +315,7 @@ IRQ/TA, oplus_chg stack) and needed driver-development work. All hardware
 remains unvalidated on-device: Gate 2 (flashing) is paused and no on-device
 verification is possible under the current authorization.
 
-### Porting round 3 — fingerprint via touch FOD events (2026-12-16, CI pending)
+### Porting round 3 — fingerprint via touch FOD events (2026-12-16)
 
 The round-2 fingerprint blocker was the absent AP-facing sensor IRQ. The vendor
 fingerprint driver got its presentation events from the touch panel instead, so
@@ -340,7 +340,32 @@ the port adds a small in-kernel bridge rather than importing that vendor stack:
 This is a kernel-side control path only. The proprietary TA
 (`uff_face`/`uff_jv`/`uff_spi` firmware) is still required for biometric
 capture, and no fingerprint functionality has been validated on hardware.
-CI status will be recorded here after the validation run.
+
+CI run `49703979043` (`✓ validate in 18m21s`) was green for `make Image dtbs`,
+`devices/check` and the handoff test. Its log showed no `oplus-uff-fp.o` or
+`synaptics_tcm_spi.o` compile line: both are tristate `=m`, and that target
+does not build modules. The workflow was therefore extended to `make ... Image
+dtbs modules` so those patched drivers are really compiled; the follow-up run
+status is recorded below.
+
+Comparison with `https://github.com/renhiyama/pagani-linux` (Linux 7.1 fork for
+OnePlus 13s/13T `pagani`, also SM8750; only three commits):
+
+- It adds an AA594-P-7-A0020 DSC command-mode panel, DSI/DPU DSC 1.2 fixes, a
+  large Synaptics TCM-HBP driver stack, ath12k WCN7880 WiFi and a volume-key
+  fix. It contains **no** SIA91XX audio, fingerprint, or VOOC/charger driver,
+  so it does not unblock hummer's remaining three blockers.
+- Perpetua v7.3 already has the equivalent DSC 1.2 4:4:4 RC setup and
+  `first_line_bpg_offset` handling in `drivers/gpu/drm/msm/dsi/dsi_host.c`, so
+  the pagani display-core patch is not needed here. Its panel and touch are
+  different hardware/bringups (AA594 vs AA590; TCM-HBP vs our compact TCM-SPI
+  driver), so copying those stacks would add vendor-style code without a
+  concrete gain.
+- One directly useful detail: the pagani driver starts at the stock brightness
+  instead of the panel ceiling. The AA590 stock DTSI sets
+  `oplus,dsi-brightness-default-level = <1638>` and `max = 4094`; the generated
+  AA590 driver previously used 4094 for both. It now starts at 1638, matching
+  the vendor configuration while keeping the hardware ceiling as max.
 
 AA590 driver TODOs (`msleep(28)`, DCS `get_brightness`, `slice_per_pkt = 2`,
 `hdisplay` from selected mode) are generator artifacts shared with other
