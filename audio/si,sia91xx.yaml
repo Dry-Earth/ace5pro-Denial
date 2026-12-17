@@ -35,7 +35,7 @@ properties:
     $ref: /schemas/types.yaml#/definitions/string
     description: Prefix used in DAPM widget names.
 
-  si,channel:
+  channel-index:
     $ref: /schemas/types.yaml#/definitions/uint32
     minimum: 0
     maximum: 3
@@ -48,7 +48,7 @@ required:
   - compatible
   - reg
 
-additionalProperties: false
+unevaluatedProperties: false
 
 examples:
   - |
@@ -64,6 +64,6 @@ examples:
             reset-gpios = <&tlmm 2 GPIO_ACTIVE_HIGH>;
             firmware-name = "sipa.bin";
             sound-name-prefix = "SpkrLeft";
-            si,channel = <0>;
+            channel-index = <0>;
         };
     };

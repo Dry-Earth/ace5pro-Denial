@@ -343,9 +343,9 @@ static int sia91xx_i2c_probe(struct i2c_client *i2c)
 		return -ENOMEM;
 
 	sia->dev = &i2c->dev;
-	of_property_read_u32(i2c->dev.of_node, "si,channel", &sia->channel);
+	of_property_read_u32(i2c->dev.of_node, "channel-index", &sia->channel);
 	if (sia->channel > 3)
-		return dev_err_probe(&i2c->dev, -EINVAL, "invalid si,channel\n");
+		return dev_err_probe(&i2c->dev, -EINVAL, "invalid channel-index\n");
 
 	sia->regmap = devm_regmap_init_i2c(i2c, &sia91xx_regmap_config);
 	if (IS_ERR(sia->regmap))

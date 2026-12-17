@@ -294,7 +294,7 @@
 		pinctrl-names = "default";
 		firmware-name = "sipa.bin";
 		sound-name-prefix = "SpkrLeft";
-		si,channel = <0>;
+		channel-index = <0>;
 		#sound-dai-cells = <0>;
 	};
 
@@ -306,7 +306,7 @@
 		pinctrl-names = "default";
 		firmware-name = "sipa.bin";
 		sound-name-prefix = "SpkrRight";
-		si,channel = <1>;
+		channel-index = <1>;
 		#sound-dai-cells = <0>;
 	};
 };
