@@ -87,6 +87,263 @@
 			clock-div = <2>;
 		};
 	};
+
+	/* USB-C analog headset codec; speaker amps are on &i2c_hub_4 below. */
+	wcd939x: audio-codec {
+		compatible = "qcom,wcd9395-codec", "qcom,wcd9390-codec";
+
+		pinctrl-0 = <&wcd_default>;
+		pinctrl-names = "default";
+
+		qcom,hphl-jack-type-normally-closed;
+		qcom,ground-jack-type-normally-closed;
+		qcom,mbhc-buttons-vthreshold-microvolt = <130000 131000 253000 425000
+							  426000 426000 426000 426000>;
+		qcom,mbhc-headset-vthreshold-microvolt = <2600000>;
+		qcom,mbhc-headphone-vthreshold-microvolt = <112000>;
+		qcom,micbias1-microvolt = <2700000>;
+		qcom,micbias2-microvolt = <2700000>;
+		qcom,micbias3-microvolt = <2700000>;
+		qcom,micbias4-microvolt = <2700000>;
+		qcom,rx-device = <&wcd_rx>;
+		qcom,tx-device = <&wcd_tx>;
+
+		reset-gpios = <&tlmm 101 GPIO_ACTIVE_LOW>;
+
+		vdd-buck-supply = <&vreg_l15b_1p8>;
+		vdd-rxtx-supply = <&vreg_l15b_1p8>;
+		vdd-io-supply = <&vreg_l15b_1p8>;
+		vdd-mic-bias-supply = <&vreg_bob1>;
+		vdd-px-supply = <&vreg_l2i_1p2>;
+
+		#sound-dai-cells = <1>;
+	};
+
+	/*
+	 * Speaker amplifiers are the two SIA9177 smart PAs on i2c_hub_4;
+	 * WCD939x handles the internal microphones and the USB-C headset
+	 * through SoundWire. The stock machine uses secondary MI2S for the
+	 * speakers (qcom,mi2s-audio-intf = <1>, tdm disabled).
+	 */
+	sound {
+		compatible = "qcom,sm8750-sndcard", "qcom,sm8450-sndcard";
+		pinctrl-0 = <&i2s1_default>;
+		pinctrl-names = "default";
+
+		model = "OnePlus Ace 5 Pro";
+		audio-routing = "IN1_HPHL", "HPHL_OUT",
+				"IN2_HPHR", "HPHR_OUT",
+				"AMIC1", "MIC BIAS1",
+				"AMIC2", "MIC BIAS2",
+				"AMIC5", "MIC BIAS3",
+				"TX SWR_INPUT0", "ADC1_OUTPUT",
+				"TX SWR_INPUT1", "ADC2_OUTPUT",
+				"TX SWR_INPUT2", "ADC3_OUTPUT",
+				"TX SWR_INPUT3", "ADC4_OUTPUT",
+				"VA SWR_INPUT0", "ADC1_OUTPUT",
+				"VA SWR_INPUT1", "ADC2_OUTPUT",
+				"VA SWR_INPUT2", "ADC3_OUTPUT",
+				"VA SWR_INPUT3", "ADC4_OUTPUT";
+
+		speaker-dai-link {
+			link-name = "Secondary MI2S Playback";
+
+			codec {
+				sound-dai = <&sia_left>, <&sia_right>;
+			};
+
+			cpu {
+				sound-dai = <&q6apmbedai SECONDARY_MI2S_RX>;
+			};
+
+			platform {
+				sound-dai = <&q6apm>;
+			};
+		};
+
+		wcd-capture-dai-link {
+			link-name = "WCD Capture";
+
+			codec {
+				sound-dai = <&wcd939x 1>, <&swr2 0>, <&lpass_txmacro 0>;
+			};
+
+			cpu {
+				sound-dai = <&q6apmbedai TX_CODEC_DMA_TX_3>;
+			};
+
+			platform {
+				sound-dai = <&q6apm>;
+			};
+		};
+
+		wcd-playback-dai-link {
+			link-name = "WCD Playback";
+
+			codec {
+				sound-dai = <&wcd939x 0>, <&swr1 0>, <&lpass_rxmacro 0>;
+			};
+
+			cpu {
+				sound-dai = <&q6apmbedai RX_CODEC_DMA_RX_0>;
+			};
+
+			platform {
+				sound-dai = <&q6apm>;
+			};
+		};
+
+		va-dai-link {
+			link-name = "VA Capture";
+			qcom,lpi-capture;
+
+			codec {
+				sound-dai = <&wcd939x 1>, <&swr2 0>, <&lpass_vamacro 0>;
+			};
+
+			cpu {
+				sound-dai = <&q6apmbedai VA_CODEC_DMA_TX_0>;
+			};
+
+			platform {
+				sound-dai = <&q6apm>;
+			};
+		};
+
+		dp-dai-link {
+			link-name = "DisplayPort Playback";
+
+			codec {
+				sound-dai = <&mdss_dp0>;
+			};
+
+			cpu {
+				sound-dai = <&q6apmbedai DISPLAY_PORT_RX_0>;
+			};
+
+			platform {
+				sound-dai = <&q6apm>;
+			};
+		};
+	};
+};
+
+&tlmm {
+	wcd_default: wcd-reset-n-active-state {
+		pins = "gpio101";
+		function = "gpio";
+		drive-strength = <6>;
+		bias-disable;
+	};
+
+	sia91xx_gpio_L: sia91xx-gpio-l-state {
+		pins = "gpio2";
+		function = "gpio";
+		drive-strength = <6>;
+		bias-disable;
+	};
+
+	sia91xx_gpio_R: sia91xx-gpio-r-state {
+		pins = "gpio164";
+		function = "gpio";
+		drive-strength = <6>;
+		bias-disable;
+	};
+
+	i2s1_default: i2s1-default-state {
+		sck-pins {
+			pins = "gpio121";
+			function = "i2s1_sck";
+			drive-strength = <6>;
+			bias-disable;
+		};
+
+		data0-pins {
+			pins = "gpio122";
+			function = "i2s1_data0";
+			drive-strength = <6>;
+			bias-disable;
+		};
+
+		ws-pins {
+			pins = "gpio123";
+			function = "i2s1_ws";
+			drive-strength = <6>;
+			bias-disable;
+		};
+
+		data1-pins {
+			pins = "gpio124";
+			function = "i2s1_data1";
+			drive-strength = <6>;
+			bias-disable;
+		};
+	};
+};
+
+&i2c_hub_4 {
+	clock-frequency = <400000>;
+	status = "okay";
+
+	/* Stock addresses 0x6c/0x6d, channels 0/1, reset GPIOs 2/164. */
+	sia_left: audio-codec@6c {
+		compatible = "si,sia91xx";
+		reg = <0x6c>;
+		reset-gpios = <&tlmm 2 GPIO_ACTIVE_HIGH>;
+		pinctrl-0 = <&sia91xx_gpio_L>;
+		pinctrl-names = "default";
+		firmware-name = "sipa.bin";
+		sound-name-prefix = "SpkrLeft";
+		si,channel = <0>;
+		#sound-dai-cells = <0>;
+	};
+
+	sia_right: audio-codec@6d {
+		compatible = "si,sia91xx";
+		reg = <0x6d>;
+		reset-gpios = <&tlmm 164 GPIO_ACTIVE_HIGH>;
+		pinctrl-0 = <&sia91xx_gpio_R>;
+		pinctrl-names = "default";
+		firmware-name = "sipa.bin";
+		sound-name-prefix = "SpkrRight";
+		si,channel = <1>;
+		#sound-dai-cells = <0>;
+	};
+};
+
+&swr1 {
+	status = "okay";
+
+	/* WCD9395 RX: port 1 HPH_L/R, 2 CLSH, 3 COMP_L/R, 4 LO. */
+	wcd_rx: codec@0,4 {
+		compatible = "sdw20217010e00";
+		reg = <0 4>;
+		qcom,rx-port-mapping = <1 2 3 4 5 9>;
+	};
+};
+
+&swr2 {
+	status = "okay";
+
+	/* WCD9395 TX: ADC1..4 and DMIC/MBHC ports. */
+	wcd_tx: codec@0,3 {
+		compatible = "sdw20217010e00";
+		reg = <0 3>;
+		qcom,tx-port-mapping = <2 2 3 4>;
+	};
+};
+
+/* The amps lock their PLL to the secondary MI2S bit clock. */
+&q6apmbedai {
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	dai@18 {
+		reg = <SECONDARY_MI2S_RX>;
+		clocks = <&q6prmcc LPASS_CLK_ID_SEC_MI2S_IBIT
+			  LPASS_CLK_ATTRIBUTE_COUPLE_NO>;
+		clock-names = "bclk";
+	};
 };
 
 /*
@@ -305,6 +562,21 @@
 		compatible = "qcom,pm8550-rpmh-regulators";
 		qcom,pmic-id = "b";
 
+		/* WCD939x mic bias (stock BOB1, 3.008-4.0 V). */
+		vreg_bob1: bob1 {
+			regulator-name = "vreg_bob1";
+			regulator-min-microvolt = <3008000>;
+			regulator-max-microvolt = <4000000>;
+		};
+
+		/* WCD939x buck/rxtx/io rail (stock L15B). */
+		vreg_l15b_1p8: ldo15 {
+			regulator-name = "vreg_l15b_1p8";
+			regulator-min-microvolt = <1800000>;
+			regulator-max-microvolt = <1800000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+
 		/* Touch I/O, display I/O and panel vddio (stock L4B). */
 		vreg_l4b_1p8: ldo4 {
 			regulator-name = "vreg_l4b_1p8";
@@ -354,6 +626,14 @@
 	regulators-4 {
 		compatible = "qcom,pm8550ve-rpmh-regulators";
 		qcom,pmic-id = "i";
+
+		/* WCD939x PX rail (stock L2I). */
+		vreg_l2i_1p2: ldo2 {
+			regulator-name = "vreg_l2i_1p2";
+			regulator-min-microvolt = <1200000>;
+			regulator-max-microvolt = <1200000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
 
 		/* DSI PHY 0.88 V rail (stock pm_v8i_l3). */
 		vreg_l3i_0p88: ldo3 {
