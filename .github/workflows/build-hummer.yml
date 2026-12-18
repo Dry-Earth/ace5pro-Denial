@@ -110,6 +110,49 @@ jobs:
           grep -n 'uff_fp_touch_notify' kernel/drivers/input/touchscreen/synaptics_tcm_spi.c
           grep -n 'oneplus,hummer-fingerprint' \
             kernel/Documentation/devicetree/bindings/misc/oneplus,hummer-fingerprint.yaml
+          # SIA91XX smart PA: mainline-style I2C codec plus its binding.
+          cp device-port/audio/sia91xx.c kernel/sound/soc/codecs/sia91xx.c
+          cp device-port/audio/si,sia91xx.yaml \
+             kernel/Documentation/devicetree/bindings/sound/si,sia91xx.yaml
+          python3 - <<'PY'
+          from pathlib import Path
+
+          kconfig = Path('kernel/sound/soc/codecs/Kconfig')
+          text = kconfig.read_text()
+          if 'config SND_SOC_SIA91XX' not in text:
+              frag = '\n'.join([
+                  'config SND_SOC_SIA91XX',
+                  '\ttristate "ASoC audio driver for SI-IN SIA91XX smart PA"',
+                  '\tdepends on I2C',
+                  '\tselect REGMAP_I2C',
+                  '\tselect GPIOLIB',
+                  '\thelp',
+                  '\t  Say M or Y here to enable the SIA91XX I2C smart PA',
+                  '\t  found on the OnePlus Ace 5 Pro. Its register tables',
+                  '\t  are loaded from sipa.bin at runtime.',
+                  '',
+              ])
+              text = text.replace('\nconfig SND_SOC_AW88261\n',
+                                  '\n' + frag + 'config SND_SOC_AW88261\n', 1)
+              kconfig.write_text(text)
+
+          makefile = Path('kernel/sound/soc/codecs/Makefile')
+          text = makefile.read_text()
+          obj_line = 'obj-$(CONFIG_SND_SOC_AW88261)\t+=snd-soc-aw88261.o\n'
+          if 'snd-soc-sia91xx.o' not in text:
+              text = text.replace('snd-soc-aw88261-y := aw88261.o\n',
+                                  'snd-soc-aw88261-y := aw88261.o\n'
+                                  'snd-soc-sia91xx-y := sia91xx.o\n', 1)
+              text = text.replace(obj_line,
+                                  obj_line +
+                                  'obj-$(CONFIG_SND_SOC_SIA91XX) += snd-soc-sia91xx.o\n', 1)
+              makefile.write_text(text)
+          PY
+          echo "=== SIA91XX driver entries ==="
+          grep -n 'SND_SOC_SIA91XX' kernel/sound/soc/codecs/Kconfig
+          grep -n 'snd-soc-sia91xx.o' kernel/sound/soc/codecs/Makefile
+          grep -n 'si,sia91xx' \
+            kernel/Documentation/devicetree/bindings/sound/si,sia91xx.yaml
 
       - name: Configure
         working-directory: kernel
@@ -124,6 +167,10 @@ jobs:
           # Include modules so tristate board drivers (touch and UFF) are
           # actually compiled by CI, not only linked as metadata in .config.
           make ARCH=arm64 LLVM=1 O=../build-hummer -j"$(nproc)" Image dtbs modules
+          test -f ../build-hummer/sound/soc/codecs/sia91xx.o
+          test -f ../build-hummer/sound/soc/codecs/snd-soc-sia91xx.ko
+          ls -l ../build-hummer/sound/soc/codecs/sia91xx.o \
+                ../build-hummer/sound/soc/codecs/snd-soc-sia91xx.ko
 
       - name: devices/check
         working-directory: kernel
@@ -150,4 +197,5 @@ jobs:
             build-hummer/arch/arm64/boot/Image
             build-hummer/arch/arm64/boot/dts/qcom/sm8750-oneplus-hummer.dtb
             build-hummer/.config
+            build-hummer/sound/soc/codecs/snd-soc-sia91xx.ko
           if-no-files-found: warn

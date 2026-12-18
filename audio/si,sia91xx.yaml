@@ -1,0 +1,69 @@
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/sound/si,sia91xx.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: SI-IN SIA91XX I2C smart power amplifier
+
+maintainers:
+  - OnePlus Ace 5 Pro port <dry-earth@users.noreply.github.com>
+
+description: |
+  The SIA91XX is an I2C smart PA used for the external speakers on the
+  OnePlus Ace 5 Pro.  Its register tables are supplied by the vendor
+  odm/firmware/sipa.bin blob, which must be installed separately.
+
+allOf:
+  - $ref: dai-common.yaml#
+
+properties:
+  compatible:
+    const: si,sia91xx
+
+  reg:
+    maxItems: 1
+
+  reset-gpios:
+    maxItems: 1
+
+  firmware-name:
+    $ref: /schemas/types.yaml#/definitions/string
+
+  pinctrl-names: true
+
+  sound-name-prefix:
+    $ref: /schemas/types.yaml#/definitions/string
+    description: Prefix used in DAPM widget names.
+
+  channel-index:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    minimum: 0
+    maximum: 3
+    description: Channel index into the SIA91XX firmware tables.
+
+patternProperties:
+  "^pinctrl-[0-9]+$": true
+
+required:
+  - compatible
+  - reg
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/gpio/gpio.h>
+
+    i2c {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        amp@6c {
+            compatible = "si,sia91xx";
+            reg = <0x6c>;
+            reset-gpios = <&tlmm 2 GPIO_ACTIVE_HIGH>;
+            firmware-name = "sipa.bin";
+            sound-name-prefix = "SpkrLeft";
+            channel-index = <0>;
+        };
+    };
